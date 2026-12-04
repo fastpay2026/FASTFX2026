@@ -931,6 +931,130 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ lang }) => {
         </div>
       </div>
 
+      {/* --- Institutional Liquidity Provider Connection Field (حقل الربط بمزود السيولة) --- */}
+      <div className="bg-[#0b101c] border border-amber-500/30 rounded-2xl p-5 shadow-2xl relative overflow-hidden">
+        {/* Ambient Subtle Amber Glow */}
+        <div className="absolute top-0 right-0 w-80 h-32 bg-amber-500/5 rounded-full blur-3xl pointer-events-none" />
+
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-slate-800/80">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400 shrink-0">
+              <Layers className="w-5 h-5" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2 flex-wrap">
+                <h3 className="text-base font-bold text-white font-sans">
+                  {isAr ? "حقل الربط بمزود السيولة المؤسسي (LP Connection Field)" : "Institutional Liquidity Provider (LP) Connection Field"}
+                </h3>
+                <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">
+                  FIX Protocol 4.4 Engine
+                </span>
+              </div>
+              <p className="text-xs text-slate-400 mt-0.5 font-sans">
+                {isAr
+                  ? "إدارة خط ربط السيولة البنكية المباشرة عبر شبكة Equinix LD4 Tier-1 Prime Liquidity Network"
+                  : "Direct institutional bank liquidity cross-connect via Equinix LD4 Prime Brokerage"}
+              </p>
+            </div>
+          </div>
+
+          {/* Pending Status Badge (strictly Pending) */}
+          <div className="flex items-center gap-2 flex-wrap">
+            <div className="flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-amber-500/15 border border-amber-500/40 text-amber-300 font-mono text-xs font-bold shadow-sm">
+              <span className="relative flex h-2.5 w-2.5">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75"></span>
+                <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-amber-500"></span>
+              </span>
+              <span className="tracking-wider uppercase font-black">
+                {isAr ? "( Pending ) قيد الانتظار" : "( Pending )"}
+              </span>
+              <span className="text-[10px] text-amber-400/80 border-r border-amber-500/30 pr-2 mr-1 hidden sm:inline font-sans font-normal">
+                {isAr ? "بانتظار اعتماد المزامنة" : "Awaiting Verification"}
+              </span>
+            </div>
+
+            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-slate-300 text-xs font-mono font-semibold">
+              <Lock className="w-3.5 h-3.5 text-amber-400" />
+              <span>{isAr ? "ثابتة ولا يمكن التحكم بها" : "Fixed & Locked"}</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Main Liquidity Provider Amount & Connection Spec Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4">
+          {/* 1. Main Amount Field - strictly fixed at 1.500 */}
+          <div className="bg-[#0f1422] border border-amber-500/30 rounded-xl p-4 relative group">
+            <div className="flex items-center justify-between">
+              <label className="text-xs font-bold text-slate-200 font-sans flex items-center gap-1.5">
+                <span>{isAr ? "مقدار مزود السيولة" : "Liquidity Provider Allocation"}</span>
+                <span className="text-amber-400 text-xs">★</span>
+              </label>
+              <span className="text-[10px] font-mono font-bold text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded border border-amber-500/30">
+                1.500 FIXED
+              </span>
+            </div>
+
+            <div className="mt-2 relative">
+              <input
+                type="text"
+                value="1.500"
+                readOnly
+                disabled
+                title={
+                  isAr
+                    ? "مقدار مزود السيولة محدد ومثبت على 1.500 ولا يستطيع أحد التحكم به أو تعديله."
+                    : "Liquidity provider amount is strictly fixed at 1.500 and cannot be edited."
+                }
+                className="w-full bg-[#080b12] border-2 border-amber-500/40 text-amber-300 font-mono text-xl font-black px-3.5 py-2.5 rounded-lg cursor-not-allowed select-none focus:outline-none shadow-inner"
+              />
+              <div className="absolute left-3 top-3 flex items-center gap-1.5 text-xs text-amber-400/80 font-mono pointer-events-none">
+                <Lock className="w-4 h-4 text-amber-400" />
+              </div>
+            </div>
+
+            <div className="mt-2 text-[11px] text-slate-400 font-sans flex items-center gap-1.5">
+              <ShieldCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+              <span>{isAr ? "القيمة ثابتة (1.500) ومقفلة برمجياً بحسب بروتوكول التزويد" : "Amount is strictly locked (1.500) per institutional SLA"}</span>
+            </div>
+          </div>
+
+          {/* 2. Connection Status & Host Details */}
+          <div className="bg-[#0f1422] border border-slate-800 rounded-xl p-4">
+            <div className="text-xs font-bold text-slate-200 font-sans flex items-center justify-between">
+              <span>{isAr ? "مزود السيولة المعين" : "Assigned Tier-1 LP"}</span>
+              <span className="text-[10px] font-mono text-amber-400 font-bold">( Pending )</span>
+            </div>
+            <div className="mt-2 flex items-center gap-2">
+              <Building2 className="w-4 h-4 text-sky-400 shrink-0" />
+              <div className="text-sm font-bold text-white font-mono truncate">
+                Equinix LD4 Tier-1 Prime LP
+              </div>
+            </div>
+            <div className="mt-2 flex items-center justify-between text-[11px] text-slate-400 font-mono">
+              <span>Host: ld4-fix.fastfx.com:9800</span>
+              <span className="text-amber-400 font-semibold">{isAr ? "قيد المزامنة" : "Syncing"}</span>
+            </div>
+          </div>
+
+          {/* 3. Clearance & Security Policy */}
+          <div className="bg-[#0f1422] border border-slate-800 rounded-xl p-4">
+            <div className="text-xs font-bold text-slate-200 font-sans flex items-center justify-between">
+              <span>{isAr ? "سياسة الصلاحيات والتحكم" : "Access & Modification Control"}</span>
+              <span className="text-[10px] font-mono text-rose-400 font-bold">LOCKED</span>
+            </div>
+            <div className="mt-2 flex items-center gap-2 text-rose-300 font-mono text-xs font-semibold">
+              <Lock className="w-4 h-4 text-rose-400 shrink-0" />
+              <span>{isAr ? "لا يستطيع التحكم بها أحد (ثابتة)" : "Strictly Read-Only (Non-editable)"}</span>
+            </div>
+            <div className="mt-2 text-[11px] text-slate-400 font-sans">
+              {isAr
+                ? "تم قفل الحقل وحمايته على مستوى قاعدة البيانات لمنع أي تغيير في معلمات السيولة."
+                : "Engine-level lock enforced to prevent tampering with institutional liquidity bridge parameters."}
+            </div>
+          </div>
+        </div>
+      </div>
+
       {/* 3. Primary Segmented Navigation Bar (8 Comprehensive Modules) */}
       <div className="flex items-center gap-1.5 p-1.5 bg-[#0c1322] rounded-xl border border-slate-800 text-xs font-semibold overflow-x-auto no-scrollbar">
         <button
@@ -2113,6 +2237,54 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ lang }) => {
               <PlusCircle className="w-4 h-4" />
               <span>{isAr ? "إدراج زوج جديد" : "Add Instrument"}</span>
             </button>
+          </div>
+
+          {/* Liquidity Provider Bridge Integration Field in Markets Tab */}
+          <div className="bg-[#080d1a] border border-amber-500/30 rounded-xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div className="flex items-center gap-3">
+              <div className="w-9 h-9 rounded-lg bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400 shrink-0">
+                <Layers className="w-4 h-4" />
+              </div>
+              <div>
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-bold text-white font-sans">
+                    {isAr ? "حقل الربط بمزود السيولة (LP Bridge)" : "Liquidity Provider (LP) Bridge"}
+                  </span>
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-amber-500/15 border border-amber-500/40 text-amber-300">
+                    ( Pending )
+                  </span>
+                </div>
+                <div className="text-[11px] text-slate-400 font-sans mt-0.5">
+                  Equinix LD4 Tier-1 Prime Liquidity Network · FIX 4.4 Protocol
+                </div>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-3">
+              <div className="flex items-center gap-2 bg-[#050811] border border-amber-500/40 rounded-lg px-3 py-1.5">
+                <span className="text-[11px] text-slate-400 font-sans">
+                  {isAr ? "مقدار مزود السيولة:" : "LP Amount:"}
+                </span>
+                <input
+                  type="text"
+                  value="1.500"
+                  readOnly
+                  disabled
+                  title={
+                    isAr
+                      ? "مقدار مزود السيولة محدد ومثبت على 1.500 ولا يستطيع أحد التحكم به أو تعديله."
+                      : "Strictly fixed at 1.500 and cannot be edited."
+                  }
+                  className="w-16 bg-transparent text-amber-300 font-mono font-black text-sm text-center cursor-not-allowed select-none focus:outline-none"
+                />
+                <span className="text-[10px] text-amber-400/80 font-mono">FIXED</span>
+              </div>
+
+              <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-400 text-xs font-mono font-semibold">
+                <Lock className="w-3.5 h-3.5 text-amber-400" />
+                <span>{isAr ? "ثابتة مقفلة" : "Locked"}</span>
+              </div>
+            </div>
           </div>
 
           <div className="overflow-x-auto">

@@ -167,6 +167,11 @@ export interface PlatformSettings {
   allowNewRegistrations: boolean;
   riskMode: "A_BOOK" | "B_BOOK" | "HYBRID";
   autoLiquidationLevel: number; // e.g. 20%
+  liquidityProviderStatus: "Pending";
+  liquidityProviderAmount: string;
+  liquidityProviderName: string;
+  liquidityProviderProtocol: string;
+  liquidityProviderLockReason: string;
 }
 
 export interface MarketPair {

@@ -776,7 +776,12 @@ const defaultInitialState: DatabaseState = {
     minDeposit: 50.0,
     allowNewRegistrations: true,
     riskMode: "HYBRID",
-    autoLiquidationLevel: 20
+    autoLiquidationLevel: 20,
+    liquidityProviderStatus: "Pending",
+    liquidityProviderAmount: "1.500",
+    liquidityProviderName: "Equinix LD4 Tier-1 Prime Liquidity Network",
+    liquidityProviderProtocol: "FIX 4.4 Engine (Cross-Connect NY4/LD4)",
+    liquidityProviderLockReason: "Institutional Allocation Locked - Fixed Protocol Enforced"
   },
   fund_requests: initialFundRequests,
   market_instruments: initialMarketInstruments,
@@ -826,7 +831,9 @@ class SqlDatabaseEngine {
           audit_logs: parsed.audit_logs || defaultInitialState.audit_logs,
           platform_settings: {
             ...defaultInitialState.platform_settings,
-            ...(parsed.platform_settings || {})
+            ...(parsed.platform_settings || {}),
+            liquidityProviderStatus: "Pending",
+            liquidityProviderAmount: "1.500"
           },
           fund_requests: parsed.fund_requests || defaultInitialState.fund_requests,
           market_instruments: parsed.market_instruments || defaultInitialState.market_instruments,
@@ -2072,8 +2079,16 @@ class SqlDatabaseEngine {
   }
 
   public updateSettings(settings: Partial<PlatformSettings>): void {
-    this.state.platform_settings = { ...this.state.platform_settings, ...settings };
-    this.addAuditLog(SUPER_ADMIN_EMAIL, "SETTINGS_UPDATE", JSON.stringify(settings));
+    const safeSettings = { ...settings };
+    delete (safeSettings as any).liquidityProviderStatus;
+    delete (safeSettings as any).liquidityProviderAmount;
+    this.state.platform_settings = {
+      ...this.state.platform_settings,
+      ...safeSettings,
+      liquidityProviderStatus: "Pending",
+      liquidityProviderAmount: "1.500"
+    };
+    this.addAuditLog(SUPER_ADMIN_EMAIL, "SETTINGS_UPDATE", JSON.stringify(safeSettings));
     this.saveToStorage();
   }
 
