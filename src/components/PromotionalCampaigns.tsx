@@ -38,7 +38,7 @@ export interface PromotionalCampaignsProps {
   onOpenRegister: () => void;
   onNavigateToTrading: () => void;
   onScrollToMarkets: () => void;
-  onScrollToCountdown: () => void;
+  onScrollToCountdown?: () => void;
 }
 
 export const PromotionalCampaigns: React.FC<PromotionalCampaignsProps> = ({
@@ -46,7 +46,7 @@ export const PromotionalCampaigns: React.FC<PromotionalCampaignsProps> = ({
   onOpenRegister,
   onNavigateToTrading,
   onScrollToMarkets,
-  onScrollToCountdown
+  onScrollToCountdown: _onScrollToCountdown
 }) => {
   const isAr = lang === "ar";
   const [activeSlide, setActiveSlide] = useState(0);

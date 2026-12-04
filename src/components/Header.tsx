@@ -68,51 +68,53 @@ export const Header: React.FC<HeaderProps> = ({
 
   return (
     <header className="sticky top-0 z-40 w-full bg-[#070913]/95 backdrop-blur-md border-b border-indigo-900/30">
-      {/* Top Live Institutional Ticker Ribbon */}
-      <div className="bg-[#05060e] border-b border-indigo-950/70 py-1 px-4 overflow-x-auto no-scrollbar">
-        <div className="max-w-7xl mx-auto flex items-center justify-between text-[11px] font-mono">
-          <div className="flex items-center gap-5 min-w-max">
-            <div className="flex items-center gap-2 text-slate-400 font-semibold text-[10px] uppercase">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-              <span>{isAr ? "الأسعار اللحظية" : "TICK FEED"}</span>
+      {/* Top Live Institutional Ticker Ribbon (Hidden on Home/Landing page per user request) */}
+      {activeView !== "landing" && (
+        <div className="bg-[#05060e] border-b border-indigo-950/70 py-1 px-4 overflow-x-auto no-scrollbar">
+          <div className="max-w-7xl mx-auto flex items-center justify-between text-[11px] font-mono">
+            <div className="flex items-center gap-5 min-w-max">
+              <div className="flex items-center gap-2 text-slate-400 font-semibold text-[10px] uppercase">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                <span>{isAr ? "الأسعار اللحظية" : "TICK FEED"}</span>
+              </div>
+
+              {marketPairs.slice(0, 5).map((pair) => {
+                const isUp = pair.change24h >= 0;
+                return (
+                  <div
+                    key={pair.symbol}
+                    onClick={() => handlePairClick(pair.symbol)}
+                    className="flex items-center gap-2 px-2 py-0.5 rounded hover:bg-slate-800/50 transition-colors cursor-pointer group"
+                  >
+                    <span className="text-slate-300 font-bold group-hover:text-white transition-colors">
+                      {pair.symbol}
+                    </span>
+                    <span className="text-slate-100 font-medium tabular-nums">
+                      {pair.price >= 100 ? pair.price.toFixed(2) : pair.price.toFixed(4)}
+                    </span>
+                    <span
+                      className={`flex items-center text-[10px] font-semibold tabular-nums ${
+                        isUp ? "text-emerald-400" : "text-rose-400"
+                      }`}
+                    >
+                      {isUp ? "+" : ""}
+                      {pair.change24h.toFixed(2)}%
+                    </span>
+                  </div>
+                );
+              })}
             </div>
 
-            {marketPairs.slice(0, 5).map((pair) => {
-              const isUp = pair.change24h >= 0;
-              return (
-                <div
-                  key={pair.symbol}
-                  onClick={() => handlePairClick(pair.symbol)}
-                  className="flex items-center gap-2 px-2 py-0.5 rounded hover:bg-slate-800/50 transition-colors cursor-pointer group"
-                >
-                  <span className="text-slate-300 font-bold group-hover:text-white transition-colors">
-                    {pair.symbol}
-                  </span>
-                  <span className="text-slate-100 font-medium tabular-nums">
-                    {pair.price >= 100 ? pair.price.toFixed(2) : pair.price.toFixed(4)}
-                  </span>
-                  <span
-                    className={`flex items-center text-[10px] font-semibold tabular-nums ${
-                      isUp ? "text-emerald-400" : "text-rose-400"
-                    }`}
-                  >
-                    {isUp ? "+" : ""}
-                    {pair.change24h.toFixed(2)}%
-                  </span>
-                </div>
-              );
-            })}
-          </div>
-
-          <div className="hidden lg:flex items-center gap-4 text-[10px] text-slate-400">
-            <span>EQUINIX LD4 · NY4</span>
-            <span aria-hidden="true">·</span>
-            <span>0.003ms ULTRA-FAST MATCHING</span>
-            <span aria-hidden="true">·</span>
-            <span className="text-emerald-400 font-semibold">100% AUDITED RESERVES</span>
+            <div className="hidden lg:flex items-center gap-4 text-[10px] text-slate-400">
+              <span>EQUINIX LD4 · NY4</span>
+              <span aria-hidden="true">·</span>
+              <span>0.003ms ULTRA-FAST MATCHING</span>
+              <span aria-hidden="true">·</span>
+              <span className="text-emerald-400 font-semibold">100% AUDITED RESERVES</span>
+            </div>
           </div>
         </div>
-      </div>
+      )}
 
       {/* Main Top Bar (Conforms strictly to 3-Zone Top Bar Contract) */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -173,19 +175,6 @@ export const Header: React.FC<HeaderProps> = ({
               className="whitespace-nowrap shrink-0 text-slate-300 hover:text-white transition-colors cursor-pointer"
             >
               {isAr ? "العروض والحملات" : "Campaigns"}
-            </button>
-
-            <button
-              onClick={() => {
-                onViewChange("landing");
-                setTimeout(() => {
-                  const el = document.getElementById("grand-prix-countdown");
-                  if (el) el.scrollIntoView({ behavior: "smooth" });
-                }, 50);
-              }}
-              className="whitespace-nowrap shrink-0 text-slate-300 hover:text-white transition-colors cursor-pointer"
-            >
-              {isAr ? "سباق الـ 15 يوماً" : "15-Day Grand Prix"}
             </button>
 
             {isLoggedIn && (

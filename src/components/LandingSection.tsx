@@ -1,6 +1,5 @@
-import React, { useState, useEffect, useMemo, FormEvent } from "react";
+import React, { useState, useMemo } from "react";
 import { translations, Language } from "../translations";
-import { sqlDb } from "../db/sqlEngine";
 import { useAuth } from "../context/AuthContext";
 import { MarketPair } from "../types";
 import { BrandLogo } from "./BrandLogo";
@@ -10,8 +9,6 @@ import {
   Zap,
   Shield,
   Activity,
-  CheckCircle2,
-  Clock,
   ArrowUpRight,
   Database,
   Lock,
@@ -30,52 +27,6 @@ import {
 import { PromotionalCampaigns } from "./PromotionalCampaigns";
 import { MarketHeartbeatLine } from "./MarketHeartbeatLine";
 
-const COUNTDOWN_STORAGE_KEY = "fast_fx_countdown_target_15d";
-const FIFTEEN_DAYS_MS = 15 * 24 * 60 * 60 * 1000;
-
-function getLaunchTargetDate(): number {
-  if (typeof window !== "undefined") {
-    try {
-      const saved = localStorage.getItem(COUNTDOWN_STORAGE_KEY);
-      if (saved) {
-        const parsed = parseInt(saved, 10);
-        const now = Date.now();
-        if (!isNaN(parsed) && parsed > now && parsed <= now + FIFTEEN_DAYS_MS + 3600000) {
-          return parsed;
-        }
-      }
-    } catch (e) {
-      console.error("Failed to read countdown target from localStorage", e);
-    }
-  }
-
-  const newTarget = Date.now() + FIFTEEN_DAYS_MS;
-  if (typeof window !== "undefined") {
-    try {
-      localStorage.setItem(COUNTDOWN_STORAGE_KEY, newTarget.toString());
-    } catch (e) {
-      console.error("Failed to save countdown target to localStorage", e);
-    }
-  }
-  return newTarget;
-}
-
-function calculateTimeLeftValues(target: number) {
-  const now = Date.now();
-  const difference = target - now;
-
-  if (difference <= 0) {
-    return { days: 0, hours: 0, minutes: 0, seconds: 0 };
-  }
-
-  return {
-    days: Math.floor(difference / (1000 * 60 * 60 * 24)),
-    hours: Math.floor((difference % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60)),
-    minutes: Math.floor((difference % (1000 * 60 * 60)) / (1000 * 60)),
-    seconds: Math.floor((difference % (1000 * 60)) / 1000)
-  };
-}
-
 interface LandingSectionProps {
   lang: Language;
   marketPairs?: MarketPair[];
@@ -92,62 +43,7 @@ export const LandingSection: React.FC<LandingSectionProps> = ({
   const t = translations[lang];
   const isAr = lang === "ar";
 
-  const [targetTimestamp] = useState<number>(() => getLaunchTargetDate());
-  const [timeLeft, setTimeLeft] = useState(() => calculateTimeLeftValues(getLaunchTargetDate()));
-
   const [marketTab, setMarketTab] = useState<"hot" | "crypto" | "forex" | "commodities" | "gainers">("hot");
-  const [email, setEmail] = useState("");
-  const [isSubscribed, setIsSubscribed] = useState(false);
-  const [errorMsg, setErrorMsg] = useState("");
-
-  // Countdown timer interval
-  useEffect(() => {
-    const timer = setInterval(() => {
-      setTimeLeft(calculateTimeLeftValues(targetTimestamp));
-    }, 1000);
-    return () => clearInterval(timer);
-  }, [targetTimestamp]);
-
-  const targetDateFormatted = useMemo(() => {
-    try {
-      const d = new Date(targetTimestamp);
-      return new Intl.DateTimeFormat(lang === "ar" ? "ar-EG" : "en-US", {
-        weekday: "short",
-        year: "numeric",
-        month: "short",
-        day: "numeric",
-        hour: "2-digit",
-        minute: "2-digit"
-      }).format(d);
-    } catch {
-      return new Date(targetTimestamp).toLocaleDateString();
-    }
-  }, [targetTimestamp, lang]);
-
-  const handleSubscribe = (e: FormEvent) => {
-    e.preventDefault();
-    setErrorMsg("");
-
-    if (!email.trim()) {
-      setErrorMsg(t.errorEmpty);
-      return;
-    }
-
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(email)) {
-      setErrorMsg(t.errorInvalid);
-      return;
-    }
-
-    const result = sqlDb.addSubscriber(email.trim());
-    if (!result.success) {
-      setErrorMsg(t.errorDuplicate);
-      return;
-    }
-
-    setIsSubscribed(true);
-    setEmail("");
-  };
 
   // Filter pairs by active market tab
   const displayedPairs = useMemo(() => {
@@ -182,52 +78,6 @@ export const LandingSection: React.FC<LandingSectionProps> = ({
       <div className="absolute top-10 left-1/2 -translate-x-1/2 w-[900px] h-[500px] bg-gradient-to-r from-amber-500/12 via-indigo-600/15 to-yellow-400/10 rounded-full blur-3xl pointer-events-none animate-faint-bg-pulse -z-10" />
       <div className="absolute top-[35%] left-1/2 -translate-x-1/2 w-[950px] h-[480px] bg-gradient-to-tr from-indigo-700/12 via-amber-500/10 to-indigo-500/10 rounded-full blur-3xl pointer-events-none animate-faint-bg-pulse -z-10" />
       <div className="absolute top-[68%] left-1/2 -translate-x-1/2 w-[900px] h-[500px] bg-gradient-to-tr from-emerald-500/8 via-amber-500/10 to-indigo-600/10 rounded-full blur-3xl pointer-events-none animate-faint-bg-pulse -z-10" />
-
-      {/* Streaming Live Forex Rates Ribbon Ticker */}
-      <div className="w-full bg-[#05060e] border-y border-indigo-900/40 py-2.5 overflow-hidden">
-        <div className="max-w-7xl mx-auto px-4 flex items-center justify-between gap-6 overflow-x-auto no-scrollbar text-xs font-mono">
-          <div className="flex items-center gap-2 text-amber-400 font-bold shrink-0">
-            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-            <span>{isAr ? "أسعار الفوركس المباشرة ECN" : "LIVE INTERBANK FX"}</span>
-          </div>
-
-          <div className="flex items-center gap-6 whitespace-nowrap text-[11px] text-slate-300">
-            <span className="flex items-center gap-1.5">
-              <span className="font-bold text-white">EUR/USD</span>
-              <span className="text-emerald-400 font-bold tabular-nums">1.0945</span>
-              <span className="text-slate-500 text-[10px]">(0.1 Pip)</span>
-            </span>
-            <span className="text-slate-700">|</span>
-            <span className="flex items-center gap-1.5">
-              <span className="font-bold text-white">GBP/USD</span>
-              <span className="text-emerald-400 font-bold tabular-nums">1.2721</span>
-              <span className="text-slate-500 text-[10px]">(0.2 Pip)</span>
-            </span>
-            <span className="text-slate-700">|</span>
-            <span className="flex items-center gap-1.5">
-              <span className="font-bold text-white">XAU/USD (ذهب)</span>
-              <span className="text-amber-400 font-bold tabular-nums">$2,648.50</span>
-              <span className="text-emerald-400 text-[10px]">+1.25%</span>
-            </span>
-            <span className="text-slate-700">|</span>
-            <span className="flex items-center gap-1.5">
-              <span className="font-bold text-white">USD/JPY</span>
-              <span className="text-rose-400 font-bold tabular-nums">154.62</span>
-              <span className="text-slate-500 text-[10px]">(0.1 Pip)</span>
-            </span>
-            <span className="text-slate-700">|</span>
-            <span className="flex items-center gap-1.5">
-              <span className="font-bold text-white">BTC/USD</span>
-              <span className="text-emerald-400 font-bold tabular-nums">$94,820</span>
-              <span className="text-emerald-400 text-[10px]">+3.4%</span>
-            </span>
-            <span className="text-slate-700">|</span>
-            <span className="text-amber-300/80 font-semibold">
-              {isAr ? "حسابات إسلامية 100% بدون عمولات تبييت" : "100% Sharia Swap-Free Accounts"}
-            </span>
-          </div>
-        </div>
-      </div>
 
       {/* 1. New Modern Luxury Institutional Forex Hero Section */}
       <section className="relative px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
@@ -338,97 +188,6 @@ export const LandingSection: React.FC<LandingSectionProps> = ({
           <MarketHeartbeatLine lang={lang} />
         </div>
 
-        {/* 15-Day Grand Prix Official Launch Countdown Card */}
-        <div id="grand-prix-countdown" className="mt-8 max-w-3xl mx-auto rounded-2xl bg-[#0f131e] border border-amber-500/30 p-6 sm:p-8 shadow-2xl relative overflow-hidden">
-          {/* Subtle Corner Amber Glow with faint pulse */}
-          <div className="absolute top-0 right-0 w-36 h-36 bg-amber-500/10 rounded-full blur-2xl pointer-events-none animate-faint-bg-pulse" />
-
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-5 border-b border-slate-800">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400">
-                <Clock className="w-5 h-5" />
-              </div>
-              <div>
-                <h3 className="text-base sm:text-lg font-bold text-white font-sans">
-                  {t.countdownTitle}
-                </h3>
-                <div className="text-xs text-amber-400/80 font-mono">
-                  FAST FX GLOBAL FOREX CHAMPIONSHIP · 15-DAY COUNTDOWN
-                </div>
-              </div>
-            </div>
-            <span className="text-xs font-mono font-bold text-amber-400">
-              {t.countdownBadge}
-            </span>
-          </div>
-
-          {/* Countdown Clock Digits in Golden Amber */}
-          <div className="grid grid-cols-4 gap-3 sm:gap-4 my-6 font-mono">
-            <div className="bg-[#141926] border border-slate-800 rounded-xl p-3 sm:p-4 text-center">
-              <div className="text-3xl sm:text-5xl font-black text-white tabular-nums">
-                {String(timeLeft.days).padStart(2, "0")}
-              </div>
-              <div className="text-[11px] text-slate-400 font-sans mt-1 uppercase tracking-wider">{t.days}</div>
-            </div>
-
-            <div className="bg-[#141926] border border-slate-800 rounded-xl p-3 sm:p-4 text-center">
-              <div className="text-3xl sm:text-5xl font-black text-white tabular-nums">
-                {String(timeLeft.hours).padStart(2, "0")}
-              </div>
-              <div className="text-[11px] text-slate-400 font-sans mt-1 uppercase tracking-wider">{t.hours}</div>
-            </div>
-
-            <div className="bg-[#141926] border border-slate-800 rounded-xl p-3 sm:p-4 text-center">
-              <div className="text-3xl sm:text-5xl font-black text-white tabular-nums">
-                {String(timeLeft.minutes).padStart(2, "0")}
-              </div>
-              <div className="text-[11px] text-slate-400 font-sans mt-1 uppercase tracking-wider">{t.minutes}</div>
-            </div>
-
-            <div className="bg-[#141926] border border-amber-500/40 rounded-xl p-3 sm:p-4 text-center shadow-lg shadow-amber-500/10">
-              <div className="text-3xl sm:text-5xl font-black text-amber-400 tabular-nums">
-                {String(timeLeft.seconds).padStart(2, "0")}
-              </div>
-              <div className="text-[11px] text-amber-400 font-sans mt-1 uppercase tracking-wider">{t.seconds}</div>
-            </div>
-          </div>
-
-          {/* Quick Registration Form */}
-          <div className="pt-4 border-t border-slate-800">
-            <form onSubmit={handleSubscribe} className="flex flex-col sm:flex-row gap-2 max-w-xl mx-auto">
-              <input
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder={t.emailPlaceholder}
-                className="flex-1 bg-[#121622] border border-slate-700 focus:border-amber-400 text-white px-4 py-2.5 rounded-lg text-xs sm:text-sm focus:outline-none font-mono"
-              />
-              <button
-                type="submit"
-                className="px-5 py-2.5 rounded-lg font-bold text-xs sm:text-sm bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 transition-all cursor-pointer whitespace-nowrap shadow-sm"
-              >
-                {t.submitButton}
-              </button>
-            </form>
-
-            {errorMsg && <p className="text-xs text-rose-400 mt-2 text-center font-mono">{errorMsg}</p>}
-            {isSubscribed && (
-              <p className="text-xs text-emerald-400 mt-2 text-center font-mono flex items-center justify-center gap-1.5">
-                <CheckCircle2 className="w-4 h-4" />
-                <span>{t.successTitle}</span>
-              </p>
-            )}
-
-            <div className="mt-4 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-400 font-mono gap-2 pt-2">
-              <div>
-                {t.countdownEndDateLabel} <span className="text-amber-300 font-bold">{targetDateFormatted}</span>
-              </div>
-              <div className="text-slate-500 text-[11px]">
-                EQUINIX LD4 · PRIME BROKERAGE ROUTING
-              </div>
-            </div>
-          </div>
-        </div>
       </section>
 
       {/* 2. Official Forex Broker Advertising Campaigns & Photo Showcases */}
@@ -437,10 +196,6 @@ export const LandingSection: React.FC<LandingSectionProps> = ({
         onOpenRegister={() => openAuthModal("register")}
         onNavigateToTrading={onNavigateToTrading}
         onScrollToMarkets={scrollToMarkets}
-        onScrollToCountdown={() => {
-          const el = document.getElementById("grand-prix-countdown");
-          if (el) el.scrollIntoView({ behavior: "smooth" });
-        }}
       />
 
       {/* 3. Institutional Live Markets Table (Exclusively Informational - No Trade Execution on Home Page) */}
