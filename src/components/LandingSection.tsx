@@ -3,6 +3,7 @@ import { translations, Language } from "../translations";
 import { useAuth } from "../context/AuthContext";
 import { MarketPair } from "../types";
 import { BrandLogo } from "./BrandLogo";
+import lightningLogoImg from "../assets/images/fast_fx_lightning_logo_1794436598745.jpg";
 import {
   TrendingUp,
   TrendingDown,
@@ -86,8 +87,15 @@ export const LandingSection: React.FC<LandingSectionProps> = ({
           <div className="inline-flex items-center gap-3 p-1.5 pr-4 pl-2 bg-[#090e1c] rounded-2xl border border-amber-500/40 shadow-xl shadow-amber-500/10 mb-2">
             <div className="w-10 h-10 rounded-xl bg-[#060a14] p-0.5 border border-amber-500/30 shadow-inner flex items-center justify-center overflow-hidden">
               <img
-                src="/assets/brand/fast_fx_lightning_logo.jpg"
+                src={lightningLogoImg}
                 alt="FAST FX - Lightning Speed"
+                onError={(e) => {
+                  const img = e.currentTarget;
+                  if (!img.dataset.fallback) {
+                    img.dataset.fallback = "true";
+                    img.src = "./assets/brand/fast_fx_lightning_logo.jpg";
+                  }
+                }}
                 className="w-full h-full object-cover rounded-lg"
               />
             </div>

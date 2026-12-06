@@ -3,6 +3,7 @@ import { useAuth } from "../context/AuthContext";
 import { sqlDb, SUPER_ADMIN_EMAIL } from "../db/sqlEngine";
 import { translations, Language } from "../translations";
 import { User, Transaction, KycSubmissionPayload, FundRequest, SubscriptionPlan, SubscriptionTierId } from "../types";
+import lightningLogoImg from "../assets/images/fast_fx_lightning_logo_1794436598745.jpg";
 import {
   User as UserIcon,
   ShieldCheck,
@@ -2509,8 +2510,15 @@ export const UserProfilePortal: React.FC<UserProfilePortalProps> = ({
                 <div className="text-center space-y-1.5 pb-4 border-b border-slate-800">
                   <div className="w-12 h-12 mx-auto rounded-xl bg-[#070b14] p-1 border border-amber-500/40 shadow-md">
                     <img
-                      src="/assets/brand/fast_fx_lightning_logo.jpg"
+                      src={lightningLogoImg}
                       alt="FAST FX"
+                      onError={(e) => {
+                        const img = e.currentTarget;
+                        if (!img.dataset.fallback) {
+                          img.dataset.fallback = "true";
+                          img.src = "./assets/brand/fast_fx_lightning_logo.jpg";
+                        }
+                      }}
                       className="w-full h-full object-cover rounded-lg"
                     />
                   </div>

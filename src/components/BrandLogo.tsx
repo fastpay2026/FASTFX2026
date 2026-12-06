@@ -1,4 +1,5 @@
 import React from "react";
+import lightningLogoImg from "../assets/images/fast_fx_lightning_logo_1794436598745.jpg";
 
 interface BrandLogoProps {
   size?: "sm" | "md" | "lg" | "xl";
@@ -52,8 +53,15 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
         className={`relative shrink-0 ${dimensions.box} rounded-xl bg-[#070b14] p-0.5 shadow-lg shadow-amber-500/10 border border-amber-500/30 overflow-hidden flex items-center justify-center transition-all duration-300 group-hover:scale-105 group-hover:border-amber-400 group-hover:shadow-amber-500/25`}
       >
         <img
-          src="/assets/brand/fast_fx_lightning_logo.jpg"
+          src={lightningLogoImg}
           alt="FAST FX - Lightning Speed Broker"
+          onError={(e) => {
+            const img = e.currentTarget;
+            if (!img.dataset.fallback) {
+              img.dataset.fallback = "true";
+              img.src = "./assets/brand/fast_fx_lightning_logo.jpg";
+            }
+          }}
           className="w-full h-full object-cover rounded-[10px]"
         />
         {/* Speed pulse aura */}

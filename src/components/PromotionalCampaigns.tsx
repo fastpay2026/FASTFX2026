@@ -23,14 +23,28 @@ import {
   Scale
 } from "lucide-react";
 
-// Professional Forex Broker advertising imagery
+import goldBullionImg from "../assets/images/forex_trading_gold_bullion_1794041068046.jpg";
+import forexTraderDeskImg from "../assets/images/forex_currency_trader_desk_1794041068635.jpg";
+import swapFreeIslamicImg from "../assets/images/forex_swap_free_islamic_1794041069028.jpg";
+import mobileForexImg from "../assets/images/forex_mobile_execution_lifestyle_1794041069776.jpg";
+import bullMarketImg from "../assets/images/promo_forex_crypto_bull_1794040561899.jpg";
+import grandPrixImg from "../assets/images/promo_grand_prix_trading_1793964724719.jpg";
+
+// Professional Forex Broker advertising imagery with bundled imports and static fallbacks
 const PROMO_IMAGES = {
-  goldBullion: "/src/assets/images/forex_trading_gold_bullion_1794041068046.jpg",
-  forexTraderDesk: "/src/assets/images/forex_currency_trader_desk_1794041068635.jpg",
-  swapFreeIslamic: "/src/assets/images/forex_swap_free_islamic_1794041069028.jpg",
-  mobileForex: "/src/assets/images/forex_mobile_execution_lifestyle_1794041069776.jpg",
-  bullMarket: "/src/assets/images/promo_forex_crypto_bull_1794040561899.jpg",
-  grandPrix: "/src/assets/images/promo_grand_prix_trading_1793964724719.jpg"
+  goldBullion: goldBullionImg || "./assets/images/forex_trading_gold_bullion_1794041068046.jpg",
+  forexTraderDesk: forexTraderDeskImg || "./assets/images/forex_currency_trader_desk_1794041068635.jpg",
+  swapFreeIslamic: swapFreeIslamicImg || "./assets/images/forex_swap_free_islamic_1794041069028.jpg",
+  mobileForex: mobileForexImg || "./assets/images/forex_mobile_execution_lifestyle_1794041069776.jpg",
+  bullMarket: bullMarketImg || "./assets/images/promo_forex_crypto_bull_1794040561899.jpg",
+  grandPrix: grandPrixImg || "./assets/images/promo_grand_prix_trading_1793964724719.jpg"
+};
+
+const PROMO_PUBLIC_FALLBACKS: Record<string, string> = {
+  gold_and_forex: "./assets/images/forex_trading_gold_bullion_1794041068046.jpg",
+  swap_free_islamic: "./assets/images/forex_swap_free_islamic_1794041069028.jpg",
+  london_equinix_exec: "./assets/images/forex_currency_trader_desk_1794041068635.jpg",
+  mobile_web_fx: "./assets/images/forex_mobile_execution_lifestyle_1794041069776.jpg"
 };
 
 export interface PromotionalCampaignsProps {
@@ -53,7 +67,16 @@ export const PromotionalCampaigns: React.FC<PromotionalCampaignsProps> = ({
   const [isPaused, setIsPaused] = useState(false);
   const [imageErrors, setImageErrors] = useState<Record<string, boolean>>({});
 
-  const handleImageError = (id: string) => {
+  const handleImageError = (id: string, e?: React.SyntheticEvent<HTMLImageElement, Event>) => {
+    if (e) {
+      const img = e.currentTarget;
+      const fallback = PROMO_PUBLIC_FALLBACKS[id];
+      if (fallback && !img.dataset.triedFallback) {
+        img.dataset.triedFallback = "true";
+        img.src = fallback;
+        return;
+      }
+    }
     setImageErrors((prev) => ({ ...prev, [id]: true }));
   };
 
@@ -379,7 +402,7 @@ export const PromotionalCampaigns: React.FC<PromotionalCampaignsProps> = ({
                   src={current.image}
                   alt={current.altText}
                   referrerPolicy="no-referrer"
-                  onError={() => handleImageError(current.id)}
+                  onError={(e) => handleImageError(current.id, e)}
                   className="w-full h-full object-cover object-center transition-all duration-700 hover:scale-105"
                 />
 
@@ -446,6 +469,13 @@ export const PromotionalCampaigns: React.FC<PromotionalCampaignsProps> = ({
               src={PROMO_IMAGES.goldBullion}
               alt="Fast FX Spot Gold Bullion Trading"
               referrerPolicy="no-referrer"
+              onError={(e) => {
+                const img = e.currentTarget;
+                if (!img.dataset.triedFallback) {
+                  img.dataset.triedFallback = "true";
+                  img.src = "./assets/images/forex_trading_gold_bullion_1794041068046.jpg";
+                }
+              }}
               className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-[#0e121b] via-[#0e121b]/40 to-transparent" />
@@ -484,6 +514,13 @@ export const PromotionalCampaigns: React.FC<PromotionalCampaignsProps> = ({
               src={PROMO_IMAGES.swapFreeIslamic}
               alt="Fast FX Sharia-Compliant Islamic Forex Trading"
               referrerPolicy="no-referrer"
+              onError={(e) => {
+                const img = e.currentTarget;
+                if (!img.dataset.triedFallback) {
+                  img.dataset.triedFallback = "true";
+                  img.src = "./assets/images/forex_swap_free_islamic_1794041069028.jpg";
+                }
+              }}
               className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-[#0e121b] via-[#0e121b]/40 to-transparent" />
@@ -522,6 +559,13 @@ export const PromotionalCampaigns: React.FC<PromotionalCampaignsProps> = ({
               src={PROMO_IMAGES.forexTraderDesk}
               alt="Fast FX Equinix London Direct Forex Execution"
               referrerPolicy="no-referrer"
+              onError={(e) => {
+                const img = e.currentTarget;
+                if (!img.dataset.triedFallback) {
+                  img.dataset.triedFallback = "true";
+                  img.src = "./assets/images/forex_currency_trader_desk_1794041068635.jpg";
+                }
+              }}
               className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-[#0e121b] via-[#0e121b]/40 to-transparent" />
@@ -560,6 +604,13 @@ export const PromotionalCampaigns: React.FC<PromotionalCampaignsProps> = ({
               src={PROMO_IMAGES.mobileForex}
               alt="Fast FX Mobile Forex App and Trading Suite"
               referrerPolicy="no-referrer"
+              onError={(e) => {
+                const img = e.currentTarget;
+                if (!img.dataset.triedFallback) {
+                  img.dataset.triedFallback = "true";
+                  img.src = "./assets/images/forex_mobile_execution_lifestyle_1794041069776.jpg";
+                }
+              }}
               className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-[#0e121b] via-[#0e121b]/40 to-transparent" />
