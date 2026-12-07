@@ -172,6 +172,10 @@ export interface PlatformSettings {
   liquidityProviderName: string;
   liquidityProviderProtocol: string;
   liquidityProviderLockReason: string;
+  mt5BridgeStatus: "TRIAL";
+  mt5BridgeName: string;
+  mt5BridgeHost: string;
+  mt5BridgeLockReason: string;
 }
 
 export interface MarketPair {

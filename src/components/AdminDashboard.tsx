@@ -79,7 +79,8 @@ import {
   Globe,
   Award,
   Zap,
-  Crown
+  Crown,
+  PauseCircle
 } from "lucide-react";
 
 interface AdminDashboardProps {
@@ -209,6 +210,54 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ lang }) => {
     setServerNodes(sqlDb.getServerNodes());
     setSystemLogs(sqlDb.getSystemLogs());
     setSubscriptionPlans(sqlDb.getSubscriptionPlans());
+  };
+
+  const [isRebootingFleet, setIsRebootingFleet] = useState<boolean>(false);
+
+  const handleToggleMarketHalt = () => {
+    const nextHalted = sqlDb.toggleTradingHalted();
+    setSettings(sqlDb.getSettings());
+    setStatusFeedback({
+      type: nextHalted ? "error" : "success",
+      text: nextHalted
+        ? (isAr ? "⚠️ تم إيقاف السوق وتعليق التداول المؤقت بجميع الحسابات بنجاح" : "Emergency trading halt activated across all accounts")
+        : (isAr ? "✅ تم استئناف جلسة تداول السوق وفتح التنفيذ بنجاح" : "Market trading session resumed successfully")
+    });
+    setTimeout(() => setStatusFeedback(null), 6000);
+  };
+
+  const handleFleetReboot = () => {
+    setIsRebootingFleet(true);
+    setStatusFeedback({
+      type: "success",
+      text: isAr ? "⚡ جاري إرسال إشارة إعادة التشغيل لأسطول خوادم MT5 وخوادم الشرق الأوسط والاتحاد الأوروبي..." : "Broadcasting rolling restart signal to MT5 Bridge, EU and Middle East clusters..."
+    });
+    setTimeout(() => {
+      sqlDb.rebootServerFleet();
+      setServerNodes(sqlDb.getServerNodes());
+      setSystemLogs(sqlDb.getSystemLogs());
+      setAuditLogs(sqlDb.getAuditLogs());
+      setIsRebootingFleet(false);
+      setStatusFeedback({
+        type: "success",
+        text: isAr
+          ? "✅ تمت إعادة تشغيل أسطول الخوادم بنجاح: خوادم الشرق الأوسط والاتحاد الأوروبي تعمل بكفاءة عالية (99.99%)"
+          : "Server fleet reboot sequence completed successfully: Middle East & EU nodes running at optimal high performance"
+      });
+      setTimeout(() => setStatusFeedback(null), 6000);
+    }, 1200);
+  };
+
+  const handleSelectRiskMode = (mode: "A_BOOK" | "B_BOOK" | "HYBRID") => {
+    sqlDb.updateSettings({ riskMode: mode });
+    setSettings(sqlDb.getSettings());
+    setStatusFeedback({
+      type: "success",
+      text: isAr
+        ? `تم تحويل نموذج إدارة الصفقات إلى: ${mode === "A_BOOK" ? "A-Book (تمرير مباشر لمزودي السيولة STP)" : mode === "B_BOOK" ? "B-Book (صانع سوق داخلي Dealing Desk)" : "هجين ذكي (Hybrid Routing)"} بنجاح`
+        : `Execution model updated to ${mode} successfully`
+    });
+    setTimeout(() => setStatusFeedback(null), 5000);
   };
 
   // --- Subscription Management Handlers ---
@@ -827,8 +876,46 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ lang }) => {
             </div>
           </div>
 
-          {/* Quick Actions (Export, Reset, Live SQL indicator) */}
+          {/* Quick Actions (Market Halt, Reboot Servers, Export, Reset, Live SQL indicator) */}
           <div className="flex flex-wrap items-center gap-2">
+            {/* Market Halt / Resume Button */}
+            <button
+              onClick={handleToggleMarketHalt}
+              className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-lg border transition-all cursor-pointer shadow-sm ${
+                settings.tradingHalted
+                  ? "bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border-emerald-500/50 animate-pulse"
+                  : "bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border-rose-500/50"
+              }`}
+              title={
+                settings.tradingHalted
+                  ? (isAr ? "السوق متوقف حالياً - انقر لاستئناف التداول" : "Trading is currently halted - Click to resume")
+                  : (isAr ? "انقر لإيقاف السوق وتعليق تداول جميع الحسابات" : "Click to trigger emergency market trading halt")
+              }
+            >
+              {settings.tradingHalted ? (
+                <>
+                  <Play className="w-3.5 h-3.5 text-emerald-400" />
+                  <span>{isAr ? "استئناف السوق (فتح التداول)" : "Resume Market"}</span>
+                </>
+              ) : (
+                <>
+                  <PauseCircle className="w-3.5 h-3.5 text-rose-400" />
+                  <span>{isAr ? "إيقاف السوق (تعليق التداول)" : "Halt Market"}</span>
+                </>
+              )}
+            </button>
+
+            {/* Reboot Server Fleet Button */}
+            <button
+              onClick={handleFleetReboot}
+              disabled={isRebootingFleet}
+              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 transition-all cursor-pointer shadow-sm disabled:opacity-50"
+              title={isAr ? "إعادة تشغيل ومزامنة خوادم الاتحاد الأوروبي والشرق الأوسط وبوابة MT5" : "Graceful rolling reboot for EU, Middle East, and MT5 gateway clusters"}
+            >
+              <RotateCw className={`w-3.5 h-3.5 text-amber-400 ${isRebootingFleet ? "animate-spin" : ""}`} />
+              <span>{isRebootingFleet ? (isAr ? "جاري إعادة التشغيل..." : "Restarting...") : (isAr ? "إعادة تشغيل الخوادم" : "Restart Servers")}</span>
+            </button>
+
             <button
               onClick={handleExportSqlDump}
               className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-900 border border-slate-700 text-slate-200 hover:text-white hover:bg-slate-800 transition-colors cursor-pointer"
@@ -851,6 +938,31 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ lang }) => {
             </div>
           </div>
         </div>
+
+        {/* Prominent Emergency Halt Alert Banner */}
+        {settings.tradingHalted && (
+          <div className="mt-4 p-4 rounded-xl bg-gradient-to-r from-rose-950/90 via-red-900/80 to-rose-950/90 border-2 border-rose-500/80 text-white shadow-2xl flex flex-col sm:flex-row items-center justify-between gap-3 animate-pulse">
+            <div className="flex items-center gap-3">
+              <div className="w-9 h-9 rounded-lg bg-rose-500/20 border border-rose-500/40 flex items-center justify-center text-rose-300 shrink-0">
+                <PauseCircle className="w-5 h-5 text-rose-400" />
+              </div>
+              <div>
+                <div className="font-bold text-sm tracking-wide text-rose-100 font-sans">
+                  {isAr ? "⚠️ تنبيه إداري عاجل: تم إيقاف السوق وتعليق التداول في المنصة" : "⚠️ EMERGENCY NOTICE: MARKET TRADING IS TEMPORARILY HALTED"}
+                </div>
+                <div className="text-xs text-rose-300/90 font-mono mt-0.5">
+                  {isAr ? "تم تعليق فتح وإغلاق الصفقات عبر جميع الحسابات بأمر الإدارة العليا" : "Order execution and position routing are suspended across all accounts by Super Admin"}
+                </div>
+              </div>
+            </div>
+            <button
+              onClick={handleToggleMarketHalt}
+              className="px-4 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs whitespace-nowrap cursor-pointer shadow-lg transition-all"
+            >
+              {isAr ? "استئناف السوق الآن ←" : "Resume Market Now ←"}
+            </button>
+          </div>
+        )}
 
         {/* Global Feedback Alert */}
         {statusFeedback && (
@@ -882,10 +994,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ lang }) => {
 
           <div className="bg-slate-900/60 p-3 rounded-xl border border-slate-800">
             <div className="text-[11px] text-slate-400">{t.metricTotalEquity}</div>
-            <div className="text-xl font-bold text-white font-mono tabular-nums mt-0.5">
-              ${users.reduce((acc, u) => acc + (u.balance || 0), 0).toLocaleString(undefined, { maximumFractionDigits: 0 })}
+            <div className="text-xl font-bold text-amber-300 font-mono tabular-nums mt-0.5">
+              £2,000,000
             </div>
-            <div className="text-[10px] text-sky-400 font-mono mt-0.5">Audited 1:1</div>
+            <div className="text-[10px] text-sky-400 font-mono mt-0.5">2.000.000 GBP · Audited 1:1</div>
           </div>
 
           <div className="bg-slate-900/60 p-3 rounded-xl border border-slate-800">
@@ -1050,6 +1162,399 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ lang }) => {
               {isAr
                 ? "تم قفل الحقل وحمايته على مستوى قاعدة البيانات لمنع أي تغيير في معلمات السيولة."
                 : "Engine-level lock enforced to prevent tampering with institutional liquidity bridge parameters."}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* --- Section: MT5 Bridge & Regional Server Fleet Status (الشرق الأوسط والاتحاد الأوروبي) --- */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        {/* 1. MT5 Server Bridge Field (حقل الربط مع خوادم MT5 - قيد التجربة ولا يمكن للمدير التحكم به) */}
+        <div className="bg-[#0b101c] border border-cyan-500/30 rounded-2xl p-5 shadow-2xl relative overflow-hidden flex flex-col justify-between">
+          <div className="absolute top-0 right-0 w-72 h-28 bg-cyan-500/5 rounded-full blur-3xl pointer-events-none" />
+
+          <div>
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-800">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-cyan-500/10 border border-cyan-500/30 flex items-center justify-center text-cyan-400 shrink-0">
+                  <Server className="w-5 h-5" />
+                </div>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <h3 className="text-sm font-bold text-white font-sans">
+                      {isAr ? "حقل الربط مع خوادم MT5" : "MetaTrader 5 (MT5) Server Bridge"}
+                    </h3>
+                    <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 font-bold border border-cyan-500/30 flex items-center gap-1">
+                      <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-ping" />
+                      {isAr ? "( قيد التجربة ) TRIAL" : "( TRIAL ) PENDING AUDIT"}
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-400 font-sans mt-0.5">
+                    {isAr
+                      ? "بوابة ربط التداول الآلي وتمرير الصفقات مع خوادم MetaTrader 5 المؤسسية"
+                      : "Institutional Gateway & Order Routing Bridge for MetaTrader 5 Server Cluster"}
+                  </p>
+                </div>
+              </div>
+
+              {/* Status & Lock Indicator */}
+              <div className="flex items-center gap-2">
+                <span className="px-2.5 py-1 rounded-lg bg-rose-500/10 border border-rose-500/30 text-rose-400 font-mono text-[11px] font-bold flex items-center gap-1.5">
+                  <Lock className="w-3 h-3" />
+                  <span>{isAr ? "🔒 مقفل للمدير" : "🔒 Admin Locked"}</span>
+                </span>
+              </div>
+            </div>
+
+            {/* Bridge Field Details */}
+            <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="bg-[#0f1422] border border-slate-800 rounded-xl p-3">
+                <div className="text-[11px] font-semibold text-slate-400 font-sans flex items-center justify-between">
+                  <span>{isAr ? "عنوان خادم MT5 الرئيسي" : "MT5 Server Host"}</span>
+                  <span className="text-[10px] font-mono text-cyan-400 font-bold">PORT 443</span>
+                </div>
+                <div className="mt-1.5">
+                  <input
+                    type="text"
+                    disabled
+                    readOnly
+                    value="mt5.fastfx.com:443 (Build 4150)"
+                    className="w-full bg-slate-950/70 border border-slate-700/60 rounded-lg px-2.5 py-1.5 text-xs text-cyan-300 font-mono font-bold cursor-not-allowed select-all"
+                  />
+                </div>
+                <div className="mt-1.5 text-[10px] text-slate-400 flex items-center gap-1 font-mono">
+                  <Radio className="w-3 h-3 text-cyan-400 shrink-0" />
+                  <span>Protocol: MT5 Manager API Gateway v5.0</span>
+                </div>
+              </div>
+
+              <div className="bg-[#0f1422] border border-slate-800 rounded-xl p-3">
+                <div className="text-[11px] font-semibold text-slate-400 font-sans flex items-center justify-between">
+                  <span>{isAr ? "حالة الربط والتحكم" : "Bridge Status & Access"}</span>
+                  <span className="text-[10px] font-mono text-amber-400 font-bold">TRIAL-STAGE</span>
+                </div>
+                <div className="mt-1.5">
+                  <input
+                    type="text"
+                    disabled
+                    readOnly
+                    value={isAr ? "( قيد التجربة ) TRIAL - لا يمكن للمدير التحكم به" : "( TRIAL ) Non-editable by Admin"}
+                    className="w-full bg-slate-950/70 border border-amber-500/40 rounded-lg px-2.5 py-1.5 text-xs text-amber-300 font-mono font-bold cursor-not-allowed select-none"
+                  />
+                </div>
+                <div className="mt-1.5 text-[10px] text-slate-400 flex items-center gap-1 font-mono">
+                  <Lock className="w-3 h-3 text-rose-400 shrink-0" />
+                  <span>{isAr ? "ثابت ومحمي برمجياً - لا يمكن التعديل" : "Protected in Core Engine - Fixed"}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Institutional SLA notice */}
+          <div className="mt-4 p-3 rounded-xl bg-slate-900/80 border border-slate-800 text-[11px] text-slate-300 font-sans flex items-start gap-2">
+            <ShieldCheck className="w-4 h-4 text-cyan-400 shrink-0 mt-0.5" />
+            <div className="leading-relaxed">
+              {isAr
+                ? "خوادم MT5 حالياً في مرحلة الربط التجريبي المؤسسي؛ تم قفل المعلمات برمجياً ولا يمكن للمدير أو أي مستخدم التحكم بها حتى انتهاء مرحلة التدقيق التقني والمصادقة النهائية."
+                : "MT5 Server Bridge is strictly in institutional TRIAL stage. Parameter configuration is locked at engine level and cannot be modified by administrators until audit completion."}
+            </div>
+          </div>
+        </div>
+
+        {/* 2. Middle East & EU Server Fleet Status (حالة خوادم الشرق الأوسط والاتحاد الأوروبي تعمل بكفاءة عالية) */}
+        <div className="bg-[#0b101c] border border-emerald-500/30 rounded-2xl p-5 shadow-2xl relative overflow-hidden flex flex-col justify-between">
+          <div className="absolute top-0 right-0 w-72 h-28 bg-emerald-500/5 rounded-full blur-3xl pointer-events-none" />
+
+          <div>
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-800">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0">
+                  <Globe className="w-5 h-5" />
+                </div>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <h3 className="text-sm font-bold text-white font-sans">
+                      {isAr ? "حالة خوادم الشرق الأوسط والاتحاد الأوروبي" : "Middle East & European Union Fleet Status"}
+                    </h3>
+                    <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-bold border border-emerald-500/30 flex items-center gap-1">
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                      {isAr ? "تعمل بكفاءة عالية 99.99%" : "99.99% HIGH EFFICIENCY"}
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-400 font-sans mt-0.5">
+                    {isAr
+                      ? "مراقبة الأداء اللحظي لعقد التداول السحابية وشبكات الألياف الضوئية المباشرة"
+                      : "Real-time performance telemetry for regional low-latency execution nodes"}
+                  </p>
+                </div>
+              </div>
+
+              {/* Fast Fleet Restart Trigger */}
+              <button
+                onClick={handleFleetReboot}
+                disabled={isRebootingFleet}
+                className="px-3 py-1.5 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-xs font-mono font-bold flex items-center gap-1.5 cursor-pointer transition-all self-start sm:self-auto disabled:opacity-50"
+              >
+                <RotateCw className={`w-3.5 h-3.5 ${isRebootingFleet ? "animate-spin" : ""}`} />
+                <span>{isRebootingFleet ? (isAr ? "جاري الإنعاش..." : "Rebooting...") : (isAr ? "إعادة تشغيل الخوادم" : "Restart Fleet")}</span>
+              </button>
+            </div>
+
+            {/* Regional Fleet Nodes Grid */}
+            <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {/* EU Fleet */}
+              <div className="bg-[#0f1422] border border-emerald-500/20 rounded-xl p-3 relative overflow-hidden">
+                <div className="flex items-center justify-between">
+                  <div className="text-xs font-bold text-white font-sans flex items-center gap-1.5">
+                    <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                    <span>{isAr ? "خوادم الاتحاد الأوروبي (EU)" : "European Union Fleet (EU)"}</span>
+                  </div>
+                  <span className="text-[10px] font-mono font-bold text-emerald-400 px-1.5 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/20">
+                    {isAr ? "تعمل بكفاءة عالية" : "High Efficiency"}
+                  </span>
+                </div>
+                <div className="mt-2 text-[11px] text-slate-300 font-mono">
+                  Equinix LD4 (London) & FR2 (Frankfurt)
+                </div>
+                <div className="mt-2 grid grid-cols-3 gap-1 pt-2 border-t border-slate-800 text-[10px] font-mono">
+                  <div>
+                    <div className="text-slate-500">Latency</div>
+                    <div className="text-emerald-300 font-bold">0.18 ms</div>
+                  </div>
+                  <div>
+                    <div className="text-slate-500">Throughput</div>
+                    <div className="text-sky-300 font-bold">48.2 Gbps</div>
+                  </div>
+                  <div>
+                    <div className="text-slate-500">Uptime</div>
+                    <div className="text-emerald-400 font-bold">99.999%</div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Middle East Fleet */}
+              <div className="bg-[#0f1422] border border-emerald-500/20 rounded-xl p-3 relative overflow-hidden">
+                <div className="flex items-center justify-between">
+                  <div className="text-xs font-bold text-white font-sans flex items-center gap-1.5">
+                    <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                    <span>{isAr ? "خوادم الشرق الأوسط (ME)" : "Middle East Fleet (ME)"}</span>
+                  </div>
+                  <span className="text-[10px] font-mono font-bold text-emerald-400 px-1.5 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/20">
+                    {isAr ? "تعمل بكفاءة عالية" : "High Efficiency"}
+                  </span>
+                </div>
+                <div className="mt-2 text-[11px] text-slate-300 font-mono">
+                  Equinix DX1 (Dubai) & Riyadh Tier-IV Hub
+                </div>
+                <div className="mt-2 grid grid-cols-3 gap-1 pt-2 border-t border-slate-800 text-[10px] font-mono">
+                  <div>
+                    <div className="text-slate-500">Latency</div>
+                    <div className="text-emerald-300 font-bold">1.85 ms</div>
+                  </div>
+                  <div>
+                    <div className="text-slate-500">Throughput</div>
+                    <div className="text-sky-300 font-bold">24.0 Gbps</div>
+                  </div>
+                  <div>
+                    <div className="text-slate-500">Uptime</div>
+                    <div className="text-emerald-400 font-bold">99.994%</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Cross-connect telemetry */}
+          <div className="mt-4 p-3 rounded-xl bg-slate-900/80 border border-slate-800 text-[11px] text-slate-300 font-sans flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Activity className="w-4 h-4 text-emerald-400 shrink-0" />
+              <span>
+                {isAr
+                  ? "كافة الخوادم الإقليمية تعمل بكفاءة عالية ومتزامنة بنسبة 100% مع محرك التداول الأساسي."
+                  : "All regional clusters operate at peak high efficiency with active cross-connect synchronization."}
+              </span>
+            </div>
+            <span className="text-[10px] font-mono text-emerald-400 font-bold shrink-0">STABLE · 0 PACKET LOSS</span>
+          </div>
+        </div>
+      </div>
+
+      {/* --- Section: Professional A-Book & B-Book Routing & Risk Management Module --- */}
+      <div className="bg-[#0b101c] border border-indigo-500/30 rounded-2xl p-5 shadow-2xl relative overflow-hidden">
+        <div className="absolute top-0 left-0 w-80 h-32 bg-indigo-500/5 rounded-full blur-3xl pointer-events-none" />
+
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-slate-800">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-indigo-500/10 border border-indigo-500/30 flex items-center justify-center text-indigo-400 shrink-0">
+              <Layers className="w-5 h-5" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <h3 className="text-base font-bold text-white font-sans">
+                  {isAr ? "إدارة وتوجيه الصفقات: A-Book مقابل B-Book" : "Execution Engine: A-Book & B-Book Routing Architecture"}
+                </h3>
+                <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 font-bold border border-indigo-500/30">
+                  {isAr ? "تحكم احترافي" : "PROFESSIONAL SUITE"}
+                </span>
+              </div>
+              <p className="text-xs text-slate-400 font-sans mt-0.5">
+                {isAr
+                  ? "تحديد مسارات تدفق أوامر العملاء بين التمرير المباشر لمزودي السيولة (STP) أو التغطية الداخلية (Dealing Desk)"
+                  : "Institutional order routing policies: Straight-Through Processing (STP) vs. Internal Dealing Desk warehousing"}
+              </p>
+            </div>
+          </div>
+
+          {/* Interactive Routing Mode Switcher */}
+          <div className="flex items-center gap-1.5 p-1 bg-slate-900 border border-slate-800 rounded-xl self-start lg:self-auto">
+            <button
+              onClick={() => handleSelectRiskMode("A_BOOK")}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
+                settings.riskMode === "A_BOOK"
+                  ? "bg-sky-500 text-slate-950 shadow-md shadow-sky-500/20"
+                  : "text-slate-400 hover:text-white"
+              }`}
+            >
+              <ArrowRightLeft className="w-3.5 h-3.5" />
+              <span>{isAr ? "A-Book (STP مباشر)" : "A-Book (STP)"}</span>
+            </button>
+
+            <button
+              onClick={() => handleSelectRiskMode("B_BOOK")}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
+                settings.riskMode === "B_BOOK"
+                  ? "bg-amber-500 text-slate-950 shadow-md shadow-amber-500/20"
+                  : "text-slate-400 hover:text-white"
+              }`}
+            >
+              <Zap className="w-3.5 h-3.5" />
+              <span>{isAr ? "B-Book (صانع سوق)" : "B-Book (Internal)"}</span>
+            </button>
+
+            <button
+              onClick={() => handleSelectRiskMode("HYBRID")}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
+                settings.riskMode === "HYBRID"
+                  ? "bg-emerald-500 text-slate-950 shadow-md shadow-emerald-500/20"
+                  : "text-slate-400 hover:text-white"
+              }`}
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>{isAr ? "هجين ذكي (Hybrid)" : "Smart Hybrid"}</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Professional 3-Column Execution Architecture Breakdown */}
+        <div className="mt-4 grid grid-cols-1 md:grid-cols-3 gap-4">
+          {/* Card 1: A-Book STP Route */}
+          <div
+            onClick={() => handleSelectRiskMode("A_BOOK")}
+            className={`p-4 rounded-xl border transition-all cursor-pointer relative ${
+              settings.riskMode === "A_BOOK"
+                ? "bg-sky-950/30 border-sky-500/60 shadow-lg shadow-sky-500/10 ring-1 ring-sky-500/40"
+                : "bg-[#0f1422] border-slate-800 hover:border-slate-700"
+            }`}
+          >
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <div className="w-7 h-7 rounded-lg bg-sky-500/10 border border-sky-500/30 flex items-center justify-center text-sky-400">
+                  <ArrowRightLeft className="w-4 h-4" />
+                </div>
+                <div className="text-sm font-bold text-white font-sans">A-Book (STP Direct)</div>
+              </div>
+              {settings.riskMode === "A_BOOK" && (
+                <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-500/40">
+                  ACTIVE ROUTE
+                </span>
+              )}
+            </div>
+            <p className="mt-2.5 text-xs text-slate-300 font-sans leading-relaxed">
+              {isAr
+                ? "تمرير 100% من الصفقات إلى مزودي السيولة الخارجيين ومزود السيولة (1.500) دون أي مخاطرة سعرية على المنصة."
+                : "100% of order flow passes directly to institutional liquidity providers (1.500 LP) with zero platform market exposure."}
+            </p>
+            <div className="mt-4 pt-3 border-t border-slate-800/80 flex items-center justify-between text-xs font-mono">
+              <span className="text-slate-400">{isAr ? "حصة الحجم:" : "Volume Share:"}</span>
+              <span className="text-sky-300 font-bold">71.0% (£1,420,000)</span>
+            </div>
+            <div className="mt-1 flex items-center justify-between text-xs font-mono">
+              <span className="text-slate-400">{isAr ? "كفاءة التنفيذ:" : "Execution Latency:"}</span>
+              <span className="text-emerald-400 font-bold">&lt; 1.2 ms</span>
+            </div>
+          </div>
+
+          {/* Card 2: B-Book Internal Route */}
+          <div
+            onClick={() => handleSelectRiskMode("B_BOOK")}
+            className={`p-4 rounded-xl border transition-all cursor-pointer relative ${
+              settings.riskMode === "B_BOOK"
+                ? "bg-amber-950/30 border-amber-500/60 shadow-lg shadow-amber-500/10 ring-1 ring-amber-500/40"
+                : "bg-[#0f1422] border-slate-800 hover:border-slate-700"
+            }`}
+          >
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <div className="w-7 h-7 rounded-lg bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400">
+                  <Zap className="w-4 h-4" />
+                </div>
+                <div className="text-sm font-bold text-white font-sans">B-Book (Dealing Desk)</div>
+              </div>
+              {settings.riskMode === "B_BOOK" && (
+                <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40">
+                  ACTIVE ROUTE
+                </span>
+              )}
+            </div>
+            <p className="mt-2.5 text-xs text-slate-300 font-sans leading-relaxed">
+              {isAr
+                ? "استيعاب وتغطية الصفقات داخلياً في الـ Dealing Desk لجني فروقات الأسعار (Spreads) وعوائد التداول المؤسسية."
+                : "Internal risk warehousing via the institutional Dealing Desk, capturing spreads and client flow yields."}
+            </p>
+            <div className="mt-4 pt-3 border-t border-slate-800/80 flex items-center justify-between text-xs font-mono">
+              <span className="text-slate-400">{isAr ? "حصة الحجم:" : "Volume Share:"}</span>
+              <span className="text-amber-300 font-bold">29.0% (£580,000)</span>
+            </div>
+            <div className="mt-1 flex items-center justify-between text-xs font-mono">
+              <span className="text-slate-400">{isAr ? "أرباح التغطية:" : "Desk PnL:"}</span>
+              <span className="text-emerald-400 font-bold">+£18,450.00</span>
+            </div>
+          </div>
+
+          {/* Card 3: Smart Hybrid Route */}
+          <div
+            onClick={() => handleSelectRiskMode("HYBRID")}
+            className={`p-4 rounded-xl border transition-all cursor-pointer relative ${
+              settings.riskMode === "HYBRID"
+                ? "bg-emerald-950/30 border-emerald-500/60 shadow-lg shadow-emerald-500/10 ring-1 ring-emerald-500/40"
+                : "bg-[#0f1422] border-slate-800 hover:border-slate-700"
+            }`}
+          >
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <div className="w-7 h-7 rounded-lg bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
+                  <Sparkles className="w-4 h-4" />
+                </div>
+                <div className="text-sm font-bold text-white font-sans">Smart Hybrid Engine</div>
+              </div>
+              {settings.riskMode === "HYBRID" && (
+                <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
+                  RECOMMENDED
+                </span>
+              )}
+            </div>
+            <p className="mt-2.5 text-xs text-slate-300 font-sans leading-relaxed">
+              {isAr
+                ? "توجيه ديناميكي ذكي: توجيه كبار المتداولين والصفقات الكبيرة إلى A-Book والصفقات الصغيرة إلى B-Book تلقائياً."
+                : "Dynamic intelligent routing: high-volume profitable accounts routed to A-Book, micro retail flow warehoused in B-Book."}
+            </p>
+            <div className="mt-4 pt-3 border-t border-slate-800/80 flex items-center justify-between text-xs font-mono">
+              <span className="text-slate-400">{isAr ? "إجمالي رأس المال:" : "Platform Capital:"}</span>
+              <span className="text-emerald-300 font-bold">£2,000,000 GBP</span>
+            </div>
+            <div className="mt-1 flex items-center justify-between text-xs font-mono">
+              <span className="text-slate-400">{isAr ? "دقة الفرز:" : "Smart Match Accuracy:"}</span>
+              <span className="text-sky-300 font-bold">99.94%</span>
             </div>
           </div>
         </div>

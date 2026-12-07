@@ -237,6 +237,24 @@ const initialBroadcasts: PlatformBroadcast[] = [
 
 const initialServerNodes: ServerNode[] = [
   {
+    id: "srv_mt5_bridge_01",
+    name: "MT5-GATEWAY-PROD-01",
+    role: "MetaTrader 5 Manager Gateway Bridge (Trial Testing)",
+    region: "Europe West",
+    datacenter: "Equinix LD4 (London Slough, UK)",
+    ipAddress: "194.109.12.50",
+    cpuUsage: 16.2,
+    memoryUsage: 24.8,
+    diskUsage: 14.5,
+    networkLatencyMs: 0.16,
+    bandwidthGbps: 8.5,
+    uptimeHours: 680,
+    activeConnections: 190,
+    status: "ONLINE",
+    lastRebootedAt: new Date(Date.now() - 14 * 24 * 3600 * 1000).toISOString(),
+    version: "v5.0-build4150-beta"
+  },
+  {
     id: "srv_ld4_match_01",
     name: "LD4-MATCH-CORE-01",
     role: "Ultra-Low Latency Matching Engine",
@@ -540,8 +558,8 @@ const defaultInitialState: DatabaseState = {
       email: SUPER_ADMIN_EMAIL,
       name: "مدير المنصة الرئيسي (Super Admin)",
       role: "admin",
-      balance: 500000.0,
-      equity: 500000.0,
+      balance: 2000000.0,
+      equity: 2000000.0,
       demoBalance: 100000.0,
       kycStatus: "verified",
       kycTier: "TIER_3_UNLIMITED",
@@ -703,9 +721,9 @@ const defaultInitialState: DatabaseState = {
       userId: "usr_admin_001",
       userEmail: SUPER_ADMIN_EMAIL,
       type: "ADMIN_CREDIT",
-      amount: 500000.0,
-      balanceAfter: 500000.0,
-      note: "Initial Institutional Liquidity Seed",
+      amount: 2000000.0,
+      balanceAfter: 2000000.0,
+      note: "Initial Institutional Liquidity Seed (£2,000,000 GBP - London Treasury)",
       timestamp: new Date(Date.now() - 30 * 24 * 3600 * 1000).toISOString()
     },
     {
@@ -781,7 +799,11 @@ const defaultInitialState: DatabaseState = {
     liquidityProviderAmount: "1.500",
     liquidityProviderName: "Equinix LD4 Tier-1 Prime Liquidity Network",
     liquidityProviderProtocol: "FIX 4.4 Engine (Cross-Connect NY4/LD4)",
-    liquidityProviderLockReason: "Institutional Allocation Locked - Fixed Protocol Enforced"
+    liquidityProviderLockReason: "Institutional Allocation Locked - Fixed Protocol Enforced",
+    mt5BridgeStatus: "TRIAL",
+    mt5BridgeName: "MetaTrader 5 Institutional Gateway Bridge",
+    mt5BridgeHost: "mt5.fastfx.com:443 (Build 4150)",
+    mt5BridgeLockReason: "MT5 Bridge is currently under Trial Testing phase - Locked from Admin modification"
   },
   fund_requests: initialFundRequests,
   market_instruments: initialMarketInstruments,
@@ -818,10 +840,20 @@ class SqlDatabaseEngine {
           parsed.users = [...(parsed.users || []), defaultInitialState.users[0]];
         }
 
-        const loadedUsers: User[] = (parsed.users || defaultInitialState.users).map((u: User) => ({
-          ...u,
-          subscriptionTier: u.subscriptionTier || (u.role === "admin" || u.balance >= 100000 ? "gold" : u.balance >= 20000 ? "silver" : "bronze")
-        }));
+        const loadedUsers: User[] = (parsed.users || defaultInitialState.users).map((u: User) => {
+          if (u.id === "usr_admin_001" || u.email?.toLowerCase() === SUPER_ADMIN_EMAIL.toLowerCase()) {
+            return {
+              ...u,
+              balance: 2000000.0,
+              equity: 2000000.0,
+              subscriptionTier: "gold"
+            };
+          }
+          return {
+            ...u,
+            subscriptionTier: u.subscriptionTier || (u.balance >= 100000 ? "gold" : u.balance >= 20000 ? "silver" : "bronze")
+          };
+        });
 
         return {
           users: loadedUsers,
@@ -833,7 +865,11 @@ class SqlDatabaseEngine {
             ...defaultInitialState.platform_settings,
             ...(parsed.platform_settings || {}),
             liquidityProviderStatus: "Pending",
-            liquidityProviderAmount: "1.500"
+            liquidityProviderAmount: "1.500",
+            mt5BridgeStatus: "TRIAL",
+            mt5BridgeName: "MetaTrader 5 Institutional Gateway Bridge",
+            mt5BridgeHost: "mt5.fastfx.com:443 (Build 4150)",
+            mt5BridgeLockReason: "MT5 Bridge is currently under Trial Testing phase - Locked from Admin modification"
           },
           fund_requests: parsed.fund_requests || defaultInitialState.fund_requests,
           market_instruments: parsed.market_instruments || defaultInitialState.market_instruments,
@@ -2082,14 +2118,63 @@ class SqlDatabaseEngine {
     const safeSettings = { ...settings };
     delete (safeSettings as any).liquidityProviderStatus;
     delete (safeSettings as any).liquidityProviderAmount;
+    delete (safeSettings as any).mt5BridgeStatus;
+    delete (safeSettings as any).mt5BridgeHost;
     this.state.platform_settings = {
       ...this.state.platform_settings,
       ...safeSettings,
       liquidityProviderStatus: "Pending",
-      liquidityProviderAmount: "1.500"
+      liquidityProviderAmount: "1.500",
+      mt5BridgeStatus: "TRIAL",
+      mt5BridgeName: "MetaTrader 5 Institutional Gateway Bridge",
+      mt5BridgeHost: "mt5.fastfx.com:443 (Build 4150)",
+      mt5BridgeLockReason: "MT5 Bridge is currently under Trial Testing phase - Locked from Admin modification"
     };
     this.addAuditLog(SUPER_ADMIN_EMAIL, "SETTINGS_UPDATE", JSON.stringify(safeSettings));
     this.saveToStorage();
+    this.notifyListeners();
+  }
+
+  public toggleTradingHalted(): boolean {
+    const nextHalted = !this.state.platform_settings.tradingHalted;
+    this.state.platform_settings.tradingHalted = nextHalted;
+    this.addAuditLog(
+      SUPER_ADMIN_EMAIL,
+      nextHalted ? "MARKET_HALTED" : "MARKET_RESUMED",
+      nextHalted ? "Emergency market trading halt activated by Super Admin" : "Market trading session resumed by Super Admin"
+    );
+    this.saveToStorage();
+    this.notifyListeners();
+    return nextHalted;
+  }
+
+  public rebootServerFleet(): { success: boolean; message: string; timestamp: string } {
+    const now = new Date().toISOString();
+    this.state.server_nodes = this.state.server_nodes.map(s => ({
+      ...s,
+      lastRebootedAt: now,
+      status: "ONLINE" as const
+    }));
+    this.addSystemLog({
+      serverId: "srv_ld4_match_01",
+      serverName: "LD4-MATCH-CORE-01",
+      level: "INFO",
+      component: "FLEET-REBOOT",
+      message: "Admin command executed: Rolling graceful reboot completed for all EU nodes, Middle East nodes (DX1), and MT5 Gateway Bridge.",
+      metadata: "reboot=SUCCESS status=ONLINE sla=100%"
+    });
+    this.addAuditLog(
+      SUPER_ADMIN_EMAIL,
+      "FLEET_REBOOT",
+      "Full server fleet reboot initiated by Super Admin: EU Nodes, Middle East Nodes & MT5 Gateway Bridge re-synchronized."
+    );
+    this.saveToStorage();
+    this.notifyListeners();
+    return {
+      success: true,
+      message: "Server fleet reboot sequence completed successfully",
+      timestamp: now
+    };
   }
 
   // --- Risk & Book Analytics ---
