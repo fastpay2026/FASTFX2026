@@ -1050,38 +1050,38 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ lang }) => {
 
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-slate-800/80">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400 shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0">
               <Layers className="w-5 h-5" />
             </div>
             <div>
               <div className="flex items-center gap-2 flex-wrap">
                 <h3 className="text-base font-bold text-white font-sans">
-                  {isAr ? "حقل الربط بمزود السيولة المؤسسي (LP Connection Field)" : "Institutional Liquidity Provider (LP) Connection Field"}
+                  {isAr ? "حقل الربط بمزود السيولة المؤسسي (Saxobank LP Connection Field)" : "Institutional Liquidity Provider (LP) Connection Field"}
                 </h3>
                 <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">
-                  FIX Protocol 4.4 Engine
+                  OpenAPI 3.0 / FIX Stream Engine
                 </span>
               </div>
               <p className="text-xs text-slate-400 mt-0.5 font-sans">
                 {isAr
-                  ? "إدارة خط ربط السيولة البنكية المباشرة عبر شبكة Equinix LD4 Tier-1 Prime Liquidity Network"
-                  : "Direct institutional bank liquidity cross-connect via Equinix LD4 Prime Brokerage"}
+                  ? "إدارة خط ربط السيولة البنكية المباشرة عبر Saxobank وبوابة Gate Way API مع مزود السيولة المؤسسي (1.500)"
+                  : "Direct institutional bank liquidity cross-connect via Saxobank OpenAPI Gateway with Tier-1 Allocation (1.500)"}
               </p>
             </div>
           </div>
 
-          {/* Pending Status Badge (strictly Pending) */}
+          {/* Activating Status Badge */}
           <div className="flex items-center gap-2 flex-wrap">
-            <div className="flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-amber-500/15 border border-amber-500/40 text-amber-300 font-mono text-xs font-bold shadow-sm">
+            <div className="flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 font-mono text-xs font-bold shadow-sm">
               <span className="relative flex h-2.5 w-2.5">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-amber-500"></span>
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
               </span>
               <span className="tracking-wider uppercase font-black">
-                {isAr ? "( Pending ) قيد الانتظار" : "( Pending )"}
+                {isAr ? "( activating ) قيد التفعيل" : "( activating )"}
               </span>
-              <span className="text-[10px] text-amber-400/80 border-r border-amber-500/30 pr-2 mr-1 hidden sm:inline font-sans font-normal">
-                {isAr ? "بانتظار اعتماد المزامنة" : "Awaiting Verification"}
+              <span className="text-[10px] text-emerald-400/80 border-r border-emerald-500/30 pr-2 mr-1 hidden sm:inline font-sans font-normal">
+                {isAr ? "جاري ربط وتفعيل المزود" : "Bridge Activating"}
               </span>
             </div>
 
@@ -1092,8 +1092,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ lang }) => {
           </div>
         </div>
 
-        {/* Main Liquidity Provider Amount & Connection Spec Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4">
+        {/* Main Liquidity Provider Amount & Connection Spec Grid (4 Columns) */}
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 mt-4">
           {/* 1. Main Amount Field - strictly fixed at 1.500 */}
           <div className="bg-[#0f1422] border border-amber-500/30 rounded-xl p-4 relative group">
             <div className="flex items-center justify-between">
@@ -1130,25 +1130,54 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ lang }) => {
             </div>
           </div>
 
-          {/* 2. Connection Status & Host Details */}
+          {/* 2. Assigned Liquidity Provider: Saxobank */}
           <div className="bg-[#0f1422] border border-slate-800 rounded-xl p-4">
             <div className="text-xs font-bold text-slate-200 font-sans flex items-center justify-between">
               <span>{isAr ? "مزود السيولة المعين" : "Assigned Tier-1 LP"}</span>
-              <span className="text-[10px] font-mono text-amber-400 font-bold">( Pending )</span>
+              <span className="text-[10px] font-mono text-emerald-400 font-bold px-2 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/20">
+                ( activating )
+              </span>
             </div>
             <div className="mt-2 flex items-center gap-2">
-              <Building2 className="w-4 h-4 text-sky-400 shrink-0" />
-              <div className="text-sm font-bold text-white font-mono truncate">
-                Equinix LD4 Tier-1 Prime LP
+              <Building2 className="w-4 h-4 text-emerald-400 shrink-0" />
+              <div className="text-base font-bold text-white font-mono truncate">
+                Saxobank
               </div>
             </div>
             <div className="mt-2 flex items-center justify-between text-[11px] text-slate-400 font-mono">
-              <span>Host: ld4-fix.fastfx.com:9800</span>
-              <span className="text-amber-400 font-semibold">{isAr ? "قيد المزامنة" : "Syncing"}</span>
+              <span>Protocol: OpenAPI v1 / REST Stream</span>
+              <span className="text-emerald-400 font-semibold">{isAr ? "قيد التفعيل" : "Activating"}</span>
             </div>
           </div>
 
-          {/* 3. Clearance & Security Policy */}
+          {/* 3. Gate Way API Field: https://gateway.saxobank.com/sim/openapi */}
+          <div className="bg-[#0f1422] border border-cyan-500/30 rounded-xl p-4 relative group">
+            <div className="text-xs font-bold text-slate-200 font-sans flex items-center justify-between">
+              <span className="flex items-center gap-1.5">
+                <Radio className="w-3.5 h-3.5 text-cyan-400" />
+                <span>Gate Way API</span>
+              </span>
+              <span className="text-[10px] font-mono text-cyan-400 font-bold px-1.5 py-0.5 rounded bg-cyan-500/10 border border-cyan-500/20">
+                LIVE ENDPOINT
+              </span>
+            </div>
+            <div className="mt-2">
+              <input
+                type="text"
+                readOnly
+                disabled
+                value="https://gateway.saxobank.com/sim/openapi"
+                title="https://gateway.saxobank.com/sim/openapi"
+                className="w-full bg-[#080b12] border border-cyan-500/40 text-cyan-300 font-mono text-xs font-bold px-2.5 py-2.5 rounded-lg cursor-not-allowed select-all focus:outline-none shadow-inner truncate"
+              />
+            </div>
+            <div className="mt-2 flex items-center justify-between text-[11px] text-slate-400 font-mono">
+              <span className="truncate">Saxo Bank SIM OpenAPI Gateway</span>
+              <span className="text-emerald-400 shrink-0 font-semibold">SSL :443</span>
+            </div>
+          </div>
+
+          {/* 4. Clearance & Security Policy */}
           <div className="bg-[#0f1422] border border-slate-800 rounded-xl p-4">
             <div className="text-xs font-bold text-slate-200 font-sans flex items-center justify-between">
               <span>{isAr ? "سياسة الصلاحيات والتحكم" : "Access & Modification Control"}</span>
@@ -1406,7 +1435,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ lang }) => {
           </div>
 
           {/* Interactive Routing Mode Switcher */}
-          <div className="flex items-center gap-1.5 p-1 bg-slate-900 border border-slate-800 rounded-xl self-start lg:self-auto">
+          <div className="flex items-center gap-1.5 p-1 bg-slate-900 border border-slate-800 rounded-xl self-start lg:self-auto flex-wrap">
             <button
               onClick={() => handleSelectRiskMode("A_BOOK")}
               className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
@@ -1417,6 +1446,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ lang }) => {
             >
               <ArrowRightLeft className="w-3.5 h-3.5" />
               <span>{isAr ? "A-Book (STP مباشر)" : "A-Book (STP)"}</span>
+              <span className="text-[9px] font-mono px-1 py-0.2 rounded bg-amber-400/20 text-amber-300 border border-amber-400/30">
+                Updating
+              </span>
             </button>
 
             <button
@@ -1429,6 +1461,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ lang }) => {
             >
               <Zap className="w-3.5 h-3.5" />
               <span>{isAr ? "B-Book (صانع سوق)" : "B-Book (Internal)"}</span>
+              <span className="text-[9px] font-mono px-1 py-0.2 rounded bg-amber-400/20 text-amber-300 border border-amber-400/30">
+                Updating
+              </span>
             </button>
 
             <button
@@ -1463,16 +1498,22 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ lang }) => {
                 </div>
                 <div className="text-sm font-bold text-white font-sans">A-Book (STP Direct)</div>
               </div>
-              {settings.riskMode === "A_BOOK" && (
-                <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-500/40">
-                  ACTIVE ROUTE
+              <div className="flex items-center gap-1.5">
+                <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40 flex items-center gap-1">
+                  <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-ping" />
+                  <span>{isAr ? "( Updating ) قيد التحديث" : "( Updating )"}</span>
                 </span>
-              )}
+                {settings.riskMode === "A_BOOK" && (
+                  <span className="text-[9px] font-mono font-bold px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-500/40">
+                    ACTIVE
+                  </span>
+                )}
+              </div>
             </div>
             <p className="mt-2.5 text-xs text-slate-300 font-sans leading-relaxed">
               {isAr
-                ? "تمرير 100% من الصفقات إلى مزودي السيولة الخارجيين ومزود السيولة (1.500) دون أي مخاطرة سعرية على المنصة."
-                : "100% of order flow passes directly to institutional liquidity providers (1.500 LP) with zero platform market exposure."}
+                ? "تمرير 100% من الصفقات إلى بنك Saxobank ومزود السيولة (1.500) دون أي مخاطرة سعرية على المنصة."
+                : "100% of order flow passes directly to Saxobank institutional liquidity and (1.500 LP) with zero platform market exposure."}
             </p>
             <div className="mt-4 pt-3 border-t border-slate-800/80 flex items-center justify-between text-xs font-mono">
               <span className="text-slate-400">{isAr ? "حصة الحجم:" : "Volume Share:"}</span>
@@ -1500,11 +1541,17 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ lang }) => {
                 </div>
                 <div className="text-sm font-bold text-white font-sans">B-Book (Dealing Desk)</div>
               </div>
-              {settings.riskMode === "B_BOOK" && (
-                <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40">
-                  ACTIVE ROUTE
+              <div className="flex items-center gap-1.5">
+                <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40 flex items-center gap-1">
+                  <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-ping" />
+                  <span>{isAr ? "( Updating ) قيد التحديث" : "( Updating )"}</span>
                 </span>
-              )}
+                {settings.riskMode === "B_BOOK" && (
+                  <span className="text-[9px] font-mono font-bold px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40">
+                    ACTIVE
+                  </span>
+                )}
+              </div>
             </div>
             <p className="mt-2.5 text-xs text-slate-300 font-sans leading-relaxed">
               {isAr
@@ -2745,22 +2792,27 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ lang }) => {
           </div>
 
           {/* Liquidity Provider Bridge Integration Field in Markets Tab */}
-          <div className="bg-[#080d1a] border border-amber-500/30 rounded-xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="bg-[#080d1a] border border-emerald-500/30 rounded-xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-lg bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400 shrink-0">
+              <div className="w-9 h-9 rounded-lg bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0">
                 <Layers className="w-4 h-4" />
               </div>
               <div>
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 flex-wrap">
                   <span className="text-xs font-bold text-white font-sans">
-                    {isAr ? "حقل الربط بمزود السيولة (LP Bridge)" : "Liquidity Provider (LP) Bridge"}
+                    {isAr ? "حقل الربط بمزود السيولة (Saxobank LP Bridge)" : "Saxobank Liquidity Provider (LP) Bridge"}
                   </span>
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-amber-500/15 border border-amber-500/40 text-amber-300">
-                    ( Pending )
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 flex items-center gap-1">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping" />
+                    <span>( activating )</span>
                   </span>
                 </div>
-                <div className="text-[11px] text-slate-400 font-sans mt-0.5">
-                  Equinix LD4 Tier-1 Prime Liquidity Network · FIX 4.4 Protocol
+                <div className="text-[11px] text-slate-400 font-sans mt-0.5 flex items-center gap-2 flex-wrap">
+                  <span className="text-white font-mono font-bold">Saxobank</span>
+                  <span>·</span>
+                  <span className="text-cyan-400 font-mono text-[10px] bg-slate-900 px-2 py-0.5 rounded border border-cyan-500/20">
+                    Gate Way API: https://gateway.saxobank.com/sim/openapi
+                  </span>
                 </div>
               </div>
             </div>
