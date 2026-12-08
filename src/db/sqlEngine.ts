@@ -804,9 +804,9 @@ const defaultInitialState: DatabaseState = {
     aBookStatus: "Updating",
     bBookStatus: "Updating",
     mt5BridgeStatus: "TRIAL",
-    mt5BridgeName: "MetaTrader 5 Institutional Gateway Bridge",
+    mt5BridgeName: "إعدادات الاتصال بخوادم MT5",
     mt5BridgeHost: "mt5.fastfx.com:443 (Build 4150)",
-    mt5BridgeLockReason: "MT5 Bridge is currently under Trial Testing phase - Locked from Admin modification"
+    mt5BridgeLockReason: "Servers under deployment for MT5 integration"
   },
   fund_requests: initialFundRequests,
   market_instruments: initialMarketInstruments,
@@ -874,9 +874,9 @@ class SqlDatabaseEngine {
             aBookStatus: "Updating",
             bBookStatus: "Updating",
             mt5BridgeStatus: "TRIAL",
-            mt5BridgeName: "MetaTrader 5 Institutional Gateway Bridge",
+            mt5BridgeName: "إعدادات الاتصال بخوادم MT5",
             mt5BridgeHost: "mt5.fastfx.com:443 (Build 4150)",
-            mt5BridgeLockReason: "MT5 Bridge is currently under Trial Testing phase - Locked from Admin modification"
+            mt5BridgeLockReason: "Servers under deployment for MT5 integration"
           },
           fund_requests: parsed.fund_requests || defaultInitialState.fund_requests,
           market_instruments: parsed.market_instruments || defaultInitialState.market_instruments,
@@ -2141,9 +2141,9 @@ class SqlDatabaseEngine {
       aBookStatus: "Updating",
       bBookStatus: "Updating",
       mt5BridgeStatus: "TRIAL",
-      mt5BridgeName: "MetaTrader 5 Institutional Gateway Bridge",
+      mt5BridgeName: "إعدادات الاتصال بخوادم MT5",
       mt5BridgeHost: "mt5.fastfx.com:443 (Build 4150)",
-      mt5BridgeLockReason: "MT5 Bridge is currently under Trial Testing phase - Locked from Admin modification"
+      mt5BridgeLockReason: "Servers under deployment for MT5 integration"
     };
     this.addAuditLog(SUPER_ADMIN_EMAIL, "SETTINGS_UPDATE", JSON.stringify(safeSettings));
     this.saveToStorage();

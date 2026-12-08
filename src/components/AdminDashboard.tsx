@@ -1211,16 +1211,16 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ lang }) => {
                 <div>
                   <div className="flex items-center gap-2">
                     <h3 className="text-sm font-bold text-white font-sans">
-                      {isAr ? "حقل الربط مع خوادم MT5" : "MetaTrader 5 (MT5) Server Bridge"}
+                      {isAr ? "إعدادات الاتصال بخوادم MT5" : "MT5 Server Connection Settings"}
                     </h3>
                     <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 font-bold border border-cyan-500/30 flex items-center gap-1">
                       <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-ping" />
-                      {isAr ? "( قيد التجربة ) TRIAL" : "( TRIAL ) PENDING AUDIT"}
+                      Servers under deployment for MT5 integration
                     </span>
                   </div>
                   <p className="text-xs text-slate-400 font-sans mt-0.5">
                     {isAr
-                      ? "بوابة ربط التداول الآلي وتمرير الصفقات مع خوادم MetaTrader 5 المؤسسية"
+                      ? "إعدادات ومزامنة خوادم MetaTrader 5 المؤسسية وتمرير أوامر التداول"
                       : "Institutional Gateway & Order Routing Bridge for MetaTrader 5 Server Cluster"}
                   </p>
                 </div>
@@ -1260,15 +1260,15 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ lang }) => {
               <div className="bg-[#0f1422] border border-slate-800 rounded-xl p-3">
                 <div className="text-[11px] font-semibold text-slate-400 font-sans flex items-center justify-between">
                   <span>{isAr ? "حالة الربط والتحكم" : "Bridge Status & Access"}</span>
-                  <span className="text-[10px] font-mono text-amber-400 font-bold">TRIAL-STAGE</span>
+                  <span className="text-[10px] font-mono text-cyan-400 font-bold">DEPLOYMENT</span>
                 </div>
                 <div className="mt-1.5">
                   <input
                     type="text"
                     disabled
                     readOnly
-                    value={isAr ? "( قيد التجربة ) TRIAL - لا يمكن للمدير التحكم به" : "( TRIAL ) Non-editable by Admin"}
-                    className="w-full bg-slate-950/70 border border-amber-500/40 rounded-lg px-2.5 py-1.5 text-xs text-amber-300 font-mono font-bold cursor-not-allowed select-none"
+                    value="Servers under deployment for MT5 integration"
+                    className="w-full bg-slate-950/70 border border-cyan-500/40 rounded-lg px-2.5 py-1.5 text-xs text-cyan-300 font-mono font-bold cursor-not-allowed select-all"
                   />
                 </div>
                 <div className="mt-1.5 text-[10px] text-slate-400 flex items-center gap-1 font-mono">
