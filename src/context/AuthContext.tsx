@@ -75,9 +75,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       };
     }
 
-    // Check for Admin Credentials: username "admin" or email SUPER_ADMIN_EMAIL
+    // Check for Admin Credentials: username "admin" or email "admin@fast-fx.uk"
     const isAdminIdentifier =
       cleanId.toLowerCase() === "admin" ||
+      cleanId.toLowerCase() === "admin@fast-fx.uk" ||
       cleanId.toLowerCase() === SUPER_ADMIN_EMAIL.toLowerCase();
 
     if (isAdminIdentifier) {
@@ -92,8 +93,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       let adminUser = sqlDb.getUserByEmail(SUPER_ADMIN_EMAIL);
       if (!adminUser) {
+        adminUser = sqlDb.getUserByEmail("admin@fast-fx.uk");
+      }
+      if (!adminUser) {
         adminUser = sqlDb.registerUser(SUPER_ADMIN_EMAIL, "مدير المنصة الرئيسي (Super Admin)");
       }
+      adminUser = {
+        ...adminUser,
+        role: "admin"
+      };
 
       setCurrentUser(adminUser);
       try {
@@ -160,6 +168,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const isAdmin = Boolean(
     currentUser &&
       (currentUser.email.toLowerCase() === SUPER_ADMIN_EMAIL.toLowerCase() ||
+        currentUser.email.toLowerCase() === "admin@fast-fx.uk" ||
         currentUser.role === "admin")
   );
 

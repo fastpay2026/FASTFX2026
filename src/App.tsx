@@ -200,31 +200,7 @@ function AppContent() {
         )}
 
         {activeView === "admin" && (
-          <div className="min-h-[70vh] flex items-center justify-center px-4 py-16">
-            <div className="max-w-md w-full bg-[#0d1424] border border-amber-500/30 rounded-2xl p-8 text-center shadow-2xl relative overflow-hidden">
-              <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-amber-500 via-amber-300 to-amber-500" />
-              <div className="w-16 h-16 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center mx-auto mb-5 text-amber-400 shadow-inner">
-                <Lock className="w-8 h-8" />
-              </div>
-              <h2 className="text-xl font-bold text-white mb-2 font-sans">
-                Admin portal
-              </h2>
-              <div className="text-amber-300 font-bold text-sm sm:text-base mb-4 bg-amber-500/10 py-3 px-4 rounded-xl border border-amber-500/30 font-sans">
-                لوحة التحكم portal server قيد التحديث
-              </div>
-              <p className="text-xs text-slate-400 leading-relaxed mb-6 font-sans">
-                {lang === "ar"
-                  ? "تم قفل لوحة التحكم وبوابة الخوادم لأعمال الصيانة والتحديث الفني المجدول."
-                  : "The portal server control panel is locked for scheduled server maintenance and synchronization."}
-              </p>
-              <button
-                onClick={() => setActiveView("landing")}
-                className="px-6 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold transition-all border border-slate-700 cursor-pointer shadow-md"
-              >
-                {lang === "ar" ? "العودة للرئيسية" : "Return to Home"}
-              </button>
-            </div>
-          </div>
+          <AdminDashboard lang={lang} />
         )}
 
         {activeView === "profile" && (

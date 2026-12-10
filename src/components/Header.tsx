@@ -191,18 +191,20 @@ export const Header: React.FC<HeaderProps> = ({
               </button>
             )}
 
-            {/* Admin Portal Tab */}
-            <button
-              onClick={() => onViewChange("admin")}
-              className={`whitespace-nowrap shrink-0 flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold transition-all cursor-pointer ${
-                activeView === "admin"
-                  ? "bg-amber-500/20 text-amber-300 border border-amber-500/40"
-                  : "text-amber-400 hover:bg-amber-500/10"
-              }`}
-            >
-              <Crown className="w-3.5 h-3.5" />
-              <span>Admin portal</span>
-            </button>
+            {/* Admin Portal Tab - strictly shown only when logged in as admin */}
+            {isAdmin && (
+              <button
+                onClick={() => onViewChange("admin")}
+                className={`whitespace-nowrap shrink-0 flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold transition-all cursor-pointer ${
+                  activeView === "admin"
+                    ? "bg-amber-500/20 text-amber-300 border border-amber-500/40"
+                    : "text-amber-400 hover:bg-amber-500/10"
+                }`}
+              >
+                <Crown className="w-3.5 h-3.5" />
+                <span>Admin portal</span>
+              </button>
+            )}
           </nav>
 
           {/* Zone 3: Primary Actions + Language Switcher */}
@@ -374,15 +376,17 @@ export const Header: React.FC<HeaderProps> = ({
               <span>{isAr ? "حسابي" : "Account"}</span>
             </button>
           )}
-          <button
-            onClick={() => onViewChange("admin")}
-            className={`flex items-center gap-1.5 py-1 px-2.5 rounded-lg ${
-              activeView === "admin" ? "text-amber-300 font-semibold bg-amber-500/20" : "text-amber-400"
-            }`}
-          >
-            <Crown className="w-3.5 h-3.5" />
-            <span>Admin portal</span>
-          </button>
+          {isAdmin && (
+            <button
+              onClick={() => onViewChange("admin")}
+              className={`flex items-center gap-1.5 py-1 px-2.5 rounded-lg ${
+                activeView === "admin" ? "text-amber-300 font-semibold bg-amber-500/20" : "text-amber-400"
+              }`}
+            >
+              <Crown className="w-3.5 h-3.5" />
+              <span>Admin portal</span>
+            </button>
+          )}
         </div>
       </div>
     </header>
