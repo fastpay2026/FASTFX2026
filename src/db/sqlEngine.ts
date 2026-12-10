@@ -795,18 +795,18 @@ const defaultInitialState: DatabaseState = {
     allowNewRegistrations: true,
     riskMode: "HYBRID",
     autoLiquidationLevel: 20,
-    liquidityProviderStatus: "activating",
+    liquidityProviderStatus: "Active",
     liquidityProviderAmount: "1.500",
     liquidityProviderName: "Saxobank",
     liquidityProviderGatewayApi: "https://gateway.saxobank.com/sim/openapi",
     liquidityProviderProtocol: "OpenAPI REST / Streaming WebSocket (Saxo Bank SIM Gateway)",
     liquidityProviderLockReason: "Institutional Allocation Locked - Fixed Protocol Enforced",
-    aBookStatus: "Updating",
-    bBookStatus: "Updating",
-    mt5BridgeStatus: "TRIAL",
+    aBookStatus: "قيد التعديل",
+    bBookStatus: "قيد التعديل",
+    mt5BridgeStatus: "متاح للربط",
     mt5BridgeName: "إعدادات الاتصال بخوادم MT5",
     mt5BridgeHost: "mt5.fastfx.com:443 (Build 4150)",
-    mt5BridgeLockReason: "Servers under deployment for MT5 integration"
+    mt5BridgeLockReason: "متاح للربط - يتطلب تحديث نظام A book و B book أولاً"
   },
   fund_requests: initialFundRequests,
   market_instruments: initialMarketInstruments,
@@ -867,16 +867,16 @@ class SqlDatabaseEngine {
           platform_settings: {
             ...defaultInitialState.platform_settings,
             ...(parsed.platform_settings || {}),
-            liquidityProviderStatus: "activating",
+            liquidityProviderStatus: "Active",
             liquidityProviderAmount: "1.500",
             liquidityProviderName: "Saxobank",
             liquidityProviderGatewayApi: "https://gateway.saxobank.com/sim/openapi",
-            aBookStatus: "Updating",
-            bBookStatus: "Updating",
-            mt5BridgeStatus: "TRIAL",
+            aBookStatus: "قيد التعديل",
+            bBookStatus: "قيد التعديل",
+            mt5BridgeStatus: "متاح للربط",
             mt5BridgeName: "إعدادات الاتصال بخوادم MT5",
             mt5BridgeHost: "mt5.fastfx.com:443 (Build 4150)",
-            mt5BridgeLockReason: "Servers under deployment for MT5 integration"
+            mt5BridgeLockReason: "متاح للربط - يتطلب تحديث نظام A book و B book أولاً"
           },
           fund_requests: parsed.fund_requests || defaultInitialState.fund_requests,
           market_instruments: parsed.market_instruments || defaultInitialState.market_instruments,
@@ -2134,18 +2134,36 @@ class SqlDatabaseEngine {
     this.state.platform_settings = {
       ...this.state.platform_settings,
       ...safeSettings,
-      liquidityProviderStatus: "activating",
+      liquidityProviderStatus: "Active",
       liquidityProviderAmount: "1.500",
       liquidityProviderName: "Saxobank",
       liquidityProviderGatewayApi: "https://gateway.saxobank.com/sim/openapi",
-      aBookStatus: "Updating",
-      bBookStatus: "Updating",
-      mt5BridgeStatus: "TRIAL",
+      aBookStatus: "قيد التعديل",
+      bBookStatus: "قيد التعديل",
+      mt5BridgeStatus: "متاح للربط",
       mt5BridgeName: "إعدادات الاتصال بخوادم MT5",
       mt5BridgeHost: "mt5.fastfx.com:443 (Build 4150)",
-      mt5BridgeLockReason: "Servers under deployment for MT5 integration"
+      mt5BridgeLockReason: "متاح للربط - يتطلب تحديث نظام A book و B book أولاً"
     };
     this.addAuditLog(SUPER_ADMIN_EMAIL, "SETTINGS_UPDATE", JSON.stringify(safeSettings));
+    this.saveToStorage();
+    this.notifyListeners();
+  }
+
+  public logMt5ConnectAttempt(): void {
+    this.addAuditLog(
+      SUPER_ADMIN_EMAIL,
+      "MT5_CONNECT_ATTEMPT",
+      "محاولة ربط خوادم MT5: تم الرفض - قم بتحديث نظام A book و B book اولا"
+    );
+    this.addSystemLog({
+      serverId: "srv_mt5_bridge_01",
+      serverName: "MT5-GATEWAY-01",
+      level: "WARN",
+      component: "MT5-BRIDGE",
+      message: "MT5 Server Bridge connection halted: 'قم بتحديث نظام A book و B book اولا'",
+      metadata: "guard=ACTIVE reason=BOOKS_UPDATING"
+    });
     this.saveToStorage();
     this.notifyListeners();
   }

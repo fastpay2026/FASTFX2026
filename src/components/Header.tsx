@@ -17,8 +17,7 @@ import {
   Layers,
   Database,
   ArrowRight,
-  ArrowRightLeft,
-  Lock
+  ArrowRightLeft
 } from "lucide-react";
 import { MarketPair } from "../types";
 
@@ -43,17 +42,7 @@ export const Header: React.FC<HeaderProps> = ({
 }) => {
   const { currentUser, isAdmin, isLoggedIn, openAuthModal, logout } = useAuth();
   const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
-  const [showLockedNotice, setShowLockedNotice] = useState(false);
-  const noticeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const profileRef = useRef<HTMLDivElement>(null);
-
-  const triggerAdminLockedNotice = () => {
-    setShowLockedNotice(true);
-    if (noticeTimerRef.current) clearTimeout(noticeTimerRef.current);
-    noticeTimerRef.current = setTimeout(() => {
-      setShowLockedNotice(false);
-    }, 4500);
-  };
 
   const t = translations[lang];
   const isAr = lang === "ar";
@@ -202,18 +191,17 @@ export const Header: React.FC<HeaderProps> = ({
               </button>
             )}
 
-            {/* Locked Admin Portal Tab */}
+            {/* Admin Portal Tab */}
             <button
-              type="button"
-              onClick={triggerAdminLockedNotice}
-              className="whitespace-nowrap shrink-0 flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-900/90 border border-amber-500/30 text-amber-300/80 cursor-not-allowed hover:border-amber-500/50 hover:bg-slate-900 transition-all select-none shadow-sm"
-              title="لوحة التحكم portal server قيد التحديث"
+              onClick={() => onViewChange("admin")}
+              className={`whitespace-nowrap shrink-0 flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold transition-all cursor-pointer ${
+                activeView === "admin"
+                  ? "bg-amber-500/20 text-amber-300 border border-amber-500/40"
+                  : "text-amber-400 hover:bg-amber-500/10"
+              }`}
             >
-              <Lock className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+              <Crown className="w-3.5 h-3.5" />
               <span>Admin portal</span>
-              <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30 font-semibold">
-                لوحة التحكم portal server قيد التحديث
-              </span>
             </button>
           </nav>
 
@@ -310,21 +298,14 @@ export const Header: React.FC<HeaderProps> = ({
 
                       {isAdmin && (
                         <button
-                          type="button"
                           onClick={() => {
-                            triggerAdminLockedNotice();
+                            onViewChange("admin");
                             setProfileDropdownOpen(false);
                           }}
-                          className="w-full flex items-center justify-between px-2.5 py-2 font-semibold text-slate-400 bg-slate-900/60 hover:bg-slate-900/90 rounded-lg border border-slate-800/80 cursor-not-allowed text-left transition-colors"
-                          title="لوحة التحكم portal server قيد التحديث"
+                          className="w-full flex items-center gap-2 px-2.5 py-2 font-semibold text-amber-300 hover:bg-amber-500/10 rounded-lg transition-colors cursor-pointer text-left"
                         >
-                          <div className="flex items-center gap-2">
-                            <Lock className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-                            <span>Admin portal</span>
-                          </div>
-                          <span className="text-[10px] text-amber-400 font-mono">
-                            لوحة التحكم portal server قيد التحديث
-                          </span>
+                          <Crown className="w-3.5 h-3.5 text-amber-400" />
+                          <span>Admin portal</span>
                         </button>
                       )}
 
@@ -393,44 +374,17 @@ export const Header: React.FC<HeaderProps> = ({
               <span>{isAr ? "حسابي" : "Account"}</span>
             </button>
           )}
-          {/* Mobile Admin portal (Locked) */}
           <button
-            type="button"
-            onClick={triggerAdminLockedNotice}
-            className="flex items-center gap-1.5 py-1 px-2.5 rounded-lg text-amber-400/80 cursor-not-allowed select-none"
-            title="لوحة التحكم portal server قيد التحديث"
+            onClick={() => onViewChange("admin")}
+            className={`flex items-center gap-1.5 py-1 px-2.5 rounded-lg ${
+              activeView === "admin" ? "text-amber-300 font-semibold bg-amber-500/20" : "text-amber-400"
+            }`}
           >
-            <Lock className="w-3.5 h-3.5 text-amber-400" />
+            <Crown className="w-3.5 h-3.5" />
             <span>Admin portal</span>
           </button>
         </div>
       </div>
-
-      {/* Locked Notice Notification Toast */}
-      {showLockedNotice && (
-        <div className="fixed top-20 left-1/2 -translate-x-1/2 z-50 animate-in fade-in slide-in-from-top-2 duration-200 pointer-events-auto">
-          <div className="flex items-center gap-3 px-4 py-3 rounded-xl bg-[#0d1424] border border-amber-500/50 text-amber-300 text-xs shadow-2xl shadow-black/80 backdrop-blur-md font-sans">
-            <div className="w-6 h-6 rounded-lg bg-amber-500/20 border border-amber-500/40 flex items-center justify-center shrink-0">
-              <Lock className="w-3.5 h-3.5 text-amber-400" />
-            </div>
-            <div className="flex flex-col">
-              <span className="font-bold text-sm text-white">
-                لوحة التحكم portal server قيد التحديث
-              </span>
-              <span className="text-[11px] text-amber-400/90 font-mono">
-                Admin portal locked · Server synchronization in progress
-              </span>
-            </div>
-            <button
-              type="button"
-              onClick={() => setShowLockedNotice(false)}
-              className="text-slate-400 hover:text-white ml-2 text-xs cursor-pointer p-1 rounded-md hover:bg-slate-800 transition-colors"
-            >
-              ✕
-            </button>
-          </div>
-        </div>
-      )}
     </header>
   );
 };

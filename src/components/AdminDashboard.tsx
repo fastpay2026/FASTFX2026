@@ -80,7 +80,8 @@ import {
   Award,
   Zap,
   Crown,
-  PauseCircle
+  PauseCircle,
+  Link2
 } from "lucide-react";
 
 interface AdminDashboardProps {
@@ -196,6 +197,18 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ lang }) => {
   const [sqlResult, setSqlResult] = useState<SqlQueryResult | null>(null);
   const [isExecutingSql, setIsExecutingSql] = useState<boolean>(false);
   const [statusFeedback, setStatusFeedback] = useState<{ text: string; type: "success" | "error" } | null>(null);
+  const [showMt5AlertModal, setShowMt5AlertModal] = useState<boolean>(false);
+
+  const handleMt5ConnectClick = () => {
+    sqlDb.logMt5ConnectAttempt();
+    setSystemLogs(sqlDb.getSystemLogs());
+    setAuditLogs(sqlDb.getAuditLogs());
+    setShowMt5AlertModal(true);
+    setStatusFeedback({
+      type: "error",
+      text: "⚠️ قم بتحديث نظام A book و B book اولا"
+    });
+  };
 
   // Reload data from SQL DB
   const refreshAll = () => {
@@ -1070,18 +1083,18 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ lang }) => {
             </div>
           </div>
 
-          {/* Activating Status Badge */}
+          {/* Active Status Badge */}
           <div className="flex items-center gap-2 flex-wrap">
-            <div className="flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 font-mono text-xs font-bold shadow-sm">
+            <div className="flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-emerald-500/20 border border-emerald-500/50 text-emerald-300 font-mono text-xs font-bold shadow-md shadow-emerald-500/10">
               <span className="relative flex h-2.5 w-2.5">
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
                 <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
               </span>
-              <span className="tracking-wider uppercase font-black">
-                {isAr ? "( activating ) قيد التفعيل" : "( activating )"}
+              <span className="tracking-wider uppercase font-black text-emerald-300">
+                Active
               </span>
-              <span className="text-[10px] text-emerald-400/80 border-r border-emerald-500/30 pr-2 mr-1 hidden sm:inline font-sans font-normal">
-                {isAr ? "جاري ربط وتفعيل المزود" : "Bridge Activating"}
+              <span className="text-[10px] text-emerald-400 font-semibold border-r border-emerald-500/40 pr-2 mr-1 hidden sm:inline font-sans">
+                {isAr ? "نشط ويعمل بكفاءة عالية" : "Active & Operational"}
               </span>
             </div>
 
@@ -1134,8 +1147,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ lang }) => {
           <div className="bg-[#0f1422] border border-slate-800 rounded-xl p-4">
             <div className="text-xs font-bold text-slate-200 font-sans flex items-center justify-between">
               <span>{isAr ? "مزود السيولة المعين" : "Assigned Tier-1 LP"}</span>
-              <span className="text-[10px] font-mono text-emerald-400 font-bold px-2 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/20">
-                ( activating )
+              <span className="text-[10px] font-mono text-emerald-300 font-bold px-2 py-0.5 rounded bg-emerald-500/20 border border-emerald-500/40">
+                Active
               </span>
             </div>
             <div className="mt-2 flex items-center gap-2">
@@ -1146,7 +1159,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ lang }) => {
             </div>
             <div className="mt-2 flex items-center justify-between text-[11px] text-slate-400 font-mono">
               <span>Protocol: OpenAPI v1 / REST Stream</span>
-              <span className="text-emerald-400 font-semibold">{isAr ? "قيد التفعيل" : "Activating"}</span>
+              <span className="text-emerald-400 font-semibold">{isAr ? "نشط" : "Active"}</span>
             </div>
           </div>
 
@@ -1205,17 +1218,17 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ lang }) => {
           <div>
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-800">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-cyan-500/10 border border-cyan-500/30 flex items-center justify-center text-cyan-400 shrink-0">
+                <div className="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0">
                   <Server className="w-5 h-5" />
                 </div>
                 <div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2 flex-wrap">
                     <h3 className="text-sm font-bold text-white font-sans">
                       {isAr ? "إعدادات الاتصال بخوادم MT5" : "MT5 Server Connection Settings"}
                     </h3>
-                    <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 font-bold border border-cyan-500/30 flex items-center gap-1">
-                      <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-ping" />
-                      Servers under deployment for MT5 integration
+                    <span className="text-[10px] font-mono px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-bold border border-emerald-500/40 flex items-center gap-1.5 shadow-sm">
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping" />
+                      <span>{isAr ? "متاح للربط" : "متاح للربط (Available for Connection)"}</span>
                     </span>
                   </div>
                   <p className="text-xs text-slate-400 font-sans mt-0.5">
@@ -1226,12 +1239,23 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ lang }) => {
                 </div>
               </div>
 
-              {/* Status & Lock Indicator */}
-              <div className="flex items-center gap-2">
-                <span className="px-2.5 py-1 rounded-lg bg-rose-500/10 border border-rose-500/30 text-rose-400 font-mono text-[11px] font-bold flex items-center gap-1.5">
-                  <Lock className="w-3 h-3" />
-                  <span>{isAr ? "🔒 مقفل للمدير" : "🔒 Admin Locked"}</span>
+              {/* Status & Connect Action Button */}
+              <div className="flex items-center gap-2.5">
+                <span className="px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 font-mono text-[11px] font-bold flex items-center gap-1.5">
+                  <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                  <span>{isAr ? "متاح للربط" : "Available"}</span>
                 </span>
+
+                {/* Primary "ربط" Button */}
+                <button
+                  type="button"
+                  onClick={handleMt5ConnectClick}
+                  className="px-4 py-1.5 rounded-xl font-bold text-xs bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-500 hover:from-emerald-400 hover:to-cyan-400 text-slate-950 flex items-center gap-1.5 shadow-md shadow-emerald-500/25 transition-all cursor-pointer hover:scale-[1.02] active:scale-[0.98]"
+                  title={isAr ? "ربط خوادم MT5" : "Connect MT5 Servers"}
+                >
+                  <Link2 className="w-3.5 h-3.5" />
+                  <span>{isAr ? "ربط" : "ربط (Connect)"}</span>
+                </button>
               </div>
             </div>
 
@@ -1257,23 +1281,35 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ lang }) => {
                 </div>
               </div>
 
-              <div className="bg-[#0f1422] border border-slate-800 rounded-xl p-3">
-                <div className="text-[11px] font-semibold text-slate-400 font-sans flex items-center justify-between">
-                  <span>{isAr ? "حالة الربط والتحكم" : "Bridge Status & Access"}</span>
-                  <span className="text-[10px] font-mono text-cyan-400 font-bold">DEPLOYMENT</span>
+              <div className="bg-[#0f1422] border border-emerald-500/30 rounded-xl p-3 flex flex-col justify-between">
+                <div>
+                  <div className="text-[11px] font-semibold text-slate-400 font-sans flex items-center justify-between">
+                    <span>{isAr ? "حالة الربط والتحكم" : "Bridge Status & Access"}</span>
+                    <span className="text-[10px] font-mono text-emerald-400 font-bold bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/30">
+                      {isAr ? "متاح للربط" : "AVAILABLE"}
+                    </span>
+                  </div>
+                  <div className="mt-1.5 flex items-center gap-2">
+                    <input
+                      type="text"
+                      disabled
+                      readOnly
+                      value={isAr ? "متاح للربط" : "متاح للربط (Available for Connection)"}
+                      className="w-full bg-slate-950/70 border border-emerald-500/40 rounded-lg px-2.5 py-1.5 text-xs text-emerald-300 font-mono font-bold cursor-default select-all"
+                    />
+                    <button
+                      type="button"
+                      onClick={handleMt5ConnectClick}
+                      className="px-4 py-1.5 rounded-lg font-bold text-xs bg-gradient-to-r from-emerald-500 to-cyan-500 hover:from-emerald-400 hover:to-cyan-400 text-slate-950 flex items-center gap-1.5 shadow-sm transition-all cursor-pointer shrink-0 font-sans whitespace-nowrap hover:scale-[1.02] active:scale-[0.98]"
+                    >
+                      <Link2 className="w-3.5 h-3.5" />
+                      <span>{isAr ? "ربط" : "ربط"}</span>
+                    </button>
+                  </div>
                 </div>
-                <div className="mt-1.5">
-                  <input
-                    type="text"
-                    disabled
-                    readOnly
-                    value="Servers under deployment for MT5 integration"
-                    className="w-full bg-slate-950/70 border border-cyan-500/40 rounded-lg px-2.5 py-1.5 text-xs text-cyan-300 font-mono font-bold cursor-not-allowed select-all"
-                  />
-                </div>
-                <div className="mt-1.5 text-[10px] text-slate-400 flex items-center gap-1 font-mono">
-                  <Lock className="w-3 h-3 text-rose-400 shrink-0" />
-                  <span>{isAr ? "ثابت ومحمي برمجياً - لا يمكن التعديل" : "Protected in Core Engine - Fixed"}</span>
+                <div className="mt-1.5 text-[10px] text-emerald-400 flex items-center gap-1 font-mono">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 inline-block"></span>
+                  <span>{isAr ? "خوادم MT5 مهيأة ومتاحة لبدء الربط المؤسسي" : "MT5 Bridge ready for server linkage"}</span>
                 </div>
               </div>
             </div>
@@ -1281,11 +1317,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ lang }) => {
 
           {/* Institutional SLA notice */}
           <div className="mt-4 p-3 rounded-xl bg-slate-900/80 border border-slate-800 text-[11px] text-slate-300 font-sans flex items-start gap-2">
-            <ShieldCheck className="w-4 h-4 text-cyan-400 shrink-0 mt-0.5" />
+            <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
             <div className="leading-relaxed">
               {isAr
-                ? "خوادم MT5 حالياً في مرحلة الربط التجريبي المؤسسي؛ تم قفل المعلمات برمجياً ولا يمكن للمدير أو أي مستخدم التحكم بها حتى انتهاء مرحلة التدقيق التقني والمصادقة النهائية."
-                : "MT5 Server Bridge is strictly in institutional TRIAL stage. Parameter configuration is locked at engine level and cannot be modified by administrators until audit completion."}
+                ? "حالة إعدادات الاتصال بخوادم MT5 هي: «متاح للربط». اضغط على زر (ربط) لتفعيل المزامنة المباشرة لأوامر التداول عبر بوابة MT5 Manager API Gateway."
+                : "MT5 connection settings status is: Available for Connection. Click Connect to initiate live order flow synchronization via MT5 Manager API Gateway."}
             </div>
           </div>
         </div>
@@ -1446,8 +1482,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ lang }) => {
             >
               <ArrowRightLeft className="w-3.5 h-3.5" />
               <span>{isAr ? "A-Book (STP مباشر)" : "A-Book (STP)"}</span>
-              <span className="text-[9px] font-mono px-1 py-0.2 rounded bg-amber-400/20 text-amber-300 border border-amber-400/30">
-                Updating
+              <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-amber-400/20 text-amber-300 border border-amber-400/40 font-bold">
+                قيد التعديل
               </span>
             </button>
 
@@ -1461,8 +1497,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ lang }) => {
             >
               <Zap className="w-3.5 h-3.5" />
               <span>{isAr ? "B-Book (صانع سوق)" : "B-Book (Internal)"}</span>
-              <span className="text-[9px] font-mono px-1 py-0.2 rounded bg-amber-400/20 text-amber-300 border border-amber-400/30">
-                Updating
+              <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-amber-400/20 text-amber-300 border border-amber-400/40 font-bold">
+                قيد التعديل
               </span>
             </button>
 
@@ -1500,8 +1536,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ lang }) => {
               </div>
               <div className="flex items-center gap-1.5">
                 <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40 flex items-center gap-1">
-                  <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-ping" />
-                  <span>{isAr ? "( Updating ) قيد التحديث" : "( Updating )"}</span>
+                  <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />
+                  <span>{isAr ? "( قيد التعديل )" : "( Under Modification )"}</span>
                 </span>
                 {settings.riskMode === "A_BOOK" && (
                   <span className="text-[9px] font-mono font-bold px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-500/40">
@@ -1543,8 +1579,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ lang }) => {
               </div>
               <div className="flex items-center gap-1.5">
                 <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40 flex items-center gap-1">
-                  <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-ping" />
-                  <span>{isAr ? "( Updating ) قيد التحديث" : "( Updating )"}</span>
+                  <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />
+                  <span>{isAr ? "( قيد التعديل )" : "( Under Modification )"}</span>
                 </span>
                 {settings.riskMode === "B_BOOK" && (
                   <span className="text-[9px] font-mono font-bold px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40">
@@ -2802,9 +2838,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ lang }) => {
                   <span className="text-xs font-bold text-white font-sans">
                     {isAr ? "حقل الربط بمزود السيولة (Saxobank LP Bridge)" : "Saxobank Liquidity Provider (LP) Bridge"}
                   </span>
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 flex items-center gap-1">
+                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 flex items-center gap-1">
                     <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping" />
-                    <span>( activating )</span>
+                    <span>Active</span>
                   </span>
                 </div>
                 <div className="text-[11px] text-slate-400 font-sans mt-0.5 flex items-center gap-2 flex-wrap">
@@ -5073,6 +5109,36 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ lang }) => {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* MT5 Connection Guard Alert Modal */}
+      {showMt5AlertModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-in fade-in duration-200">
+          <div className="relative w-full max-w-md bg-[#0c1322] border-2 border-amber-500/50 rounded-2xl p-6 shadow-2xl text-center overflow-hidden">
+            <div className="absolute top-0 inset-x-0 h-1.5 bg-gradient-to-r from-amber-500 via-rose-500 to-amber-500" />
+            <div className="w-16 h-16 rounded-2xl bg-amber-500/15 border border-amber-500/40 flex items-center justify-center mx-auto mb-4 text-amber-400 shadow-inner">
+              <AlertTriangle className="w-8 h-8" />
+            </div>
+            <h3 className="text-lg font-bold text-white mb-2 font-sans">
+              {isAr ? "تنبيه ربط خوادم MT5" : "MT5 Connection Alert"}
+            </h3>
+            <div className="p-3.5 rounded-xl bg-amber-500/15 border border-amber-500/40 text-amber-300 font-bold text-base mb-4 font-sans leading-relaxed shadow-sm">
+              قم بتحديث نظام A book و B book اولا
+            </div>
+            <p className="text-xs text-slate-300 mb-6 font-sans leading-relaxed">
+              {isAr
+                ? "لا يمكن إتمام الربط مع خوادم MT5 حالياً، لأن نظام A-Book و B-Book قيد التعديل. يجب تحديث نظام التوجيه وإدارة المخاطر أولاً قبل تفعيل خط الربط."
+                : "Cannot complete connection to MT5 servers while A-Book & B-Book systems are under modification. Please update routing systems first."}
+            </p>
+            <button
+              type="button"
+              onClick={() => setShowMt5AlertModal(false)}
+              className="w-full py-2.5 rounded-xl font-bold text-xs bg-slate-800 hover:bg-slate-700 text-white transition-all border border-slate-700 cursor-pointer shadow-md"
+            >
+              {isAr ? "حسناً، فهمت" : "Got it"}
+            </button>
           </div>
         </div>
       )}

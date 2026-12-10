@@ -167,15 +167,15 @@ export interface PlatformSettings {
   allowNewRegistrations: boolean;
   riskMode: "A_BOOK" | "B_BOOK" | "HYBRID";
   autoLiquidationLevel: number; // e.g. 20%
-  liquidityProviderStatus: "activating" | "Pending" | string;
+  liquidityProviderStatus: "Active" | "activating" | "Pending" | string;
   liquidityProviderAmount: string;
   liquidityProviderName: string;
   liquidityProviderGatewayApi: string;
   liquidityProviderProtocol: string;
   liquidityProviderLockReason: string;
-  aBookStatus: "Updating" | string;
-  bBookStatus: "Updating" | string;
-  mt5BridgeStatus: "TRIAL";
+  aBookStatus: "قيد التعديل" | "Updating" | string;
+  bBookStatus: "قيد التعديل" | "Updating" | string;
+  mt5BridgeStatus: "متاح للربط" | "TRIAL" | string;
   mt5BridgeName: string;
   mt5BridgeHost: string;
   mt5BridgeLockReason: string;
