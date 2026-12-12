@@ -17,7 +17,8 @@ import {
   SystemLogLevel,
   SystemLogEntry,
   SubscriptionPlan,
-  SubscriptionTierId
+  SubscriptionTierId,
+  Agent
 } from "../types";
 import {
   ShieldAlert,
@@ -81,7 +82,15 @@ import {
   Zap,
   Crown,
   PauseCircle,
-  Link2
+  Link2,
+  Briefcase,
+  UserPlus,
+  Percent,
+  CheckCheck,
+  X,
+  Edit2,
+  ChevronDown,
+  ChevronUp
 } from "lucide-react";
 
 interface AdminDashboardProps {
@@ -95,12 +104,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ lang }) => {
 
   // Navigation Tab inside Admin Dashboard
   const [activeTab, setActiveTab] = useState<
-    "users" | "funds" | "subscriptions" | "kyc" | "markets" | "risk" | "servers" | "sql" | "audit" | "subscribers"
+    "users" | "funds" | "agents" | "subscriptions" | "kyc" | "markets" | "risk" | "servers" | "sql" | "audit" | "subscribers"
   >("users");
 
   // State loaded from SQL DB
   const [users, setUsers] = useState<User[]>([]);
   const [trades, setTrades] = useState<Trade[]>([]);
+  const [agents, setAgents] = useState<Agent[]>(sqlDb.getAgents());
   const [fundRequests, setFundRequests] = useState<FundRequest[]>([]);
   const [marketInstruments, setMarketInstruments] = useState<ManagedMarketPair[]>([]);
   const [broadcasts, setBroadcasts] = useState<PlatformBroadcast[]>([]);
@@ -111,6 +121,34 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ lang }) => {
   const [systemLogs, setSystemLogs] = useState<SystemLogEntry[]>(sqlDb.getSystemLogs());
   const [subscriptionPlans, setSubscriptionPlans] = useState<SubscriptionPlan[]>(sqlDb.getSubscriptionPlans());
   const [newPerkInputs, setNewPerkInputs] = useState<{ [key in SubscriptionTierId]?: string }>({});
+
+  // B-Book Management Modal & Control Desk
+  const [showBBookModal, setShowBBookModal] = useState<boolean>(false);
+  const [bBookActiveTab, setBBookActiveTab] = useState<"users" | "trades">("users");
+  const [bBookUserSearch, setBBookUserSearch] = useState<string>("");
+  const [bBookTradeSearch, setBBookTradeSearch] = useState<string>("");
+  const [bBookUserFilter, setBBookUserFilter] = useState<"ALL" | "B_BOOK" | "A_BOOK">("ALL");
+  const [bBookTradeFilter, setBBookTradeFilter] = useState<"ALL" | "OPEN" | "CLOSED">("ALL");
+  const [editingTrade, setEditingTrade] = useState<Trade | null>(null);
+  const [editTradePnl, setEditTradePnl] = useState<string>("");
+  const [editTradePrice, setEditTradePrice] = useState<string>("");
+  const [editTradeNote, setEditTradeNote] = useState<string>("");
+
+  // Agents & Commission CRM States
+  const [showAddAgentModal, setShowAddAgentModal] = useState<boolean>(false);
+  const [agentSearch, setAgentSearch] = useState<string>("");
+  const [expandedAgentId, setExpandedAgentId] = useState<string | null>("ag_001");
+  const [editingCommissionAgentId, setEditingCommissionAgentId] = useState<string | null>(null);
+  const [editCommissionRateInput, setEditCommissionRateInput] = useState<string>("");
+  const [editCommissionTypeInput, setEditCommissionTypeInput] = useState<"per_lot" | "spread_share_pct">("per_lot");
+  // New Agent Form
+  const [newAgentName, setNewAgentName] = useState<string>("");
+  const [newAgentEmail, setNewAgentEmail] = useState<string>("");
+  const [newAgentPhone, setNewAgentPhone] = useState<string>("");
+  const [newAgentCountry, setNewAgentCountry] = useState<string>("المملكة المتحدة");
+  const [newAgentCode, setNewAgentCode] = useState<string>("");
+  const [newAgentCommissionRate, setNewAgentCommissionRate] = useState<string>("6.00");
+  const [newAgentCommissionType, setNewAgentCommissionType] = useState<"per_lot" | "spread_share_pct">("per_lot");
 
   // Server CRM & Fleet States
   const [activeServerSubTab, setActiveServerSubTab] = useState<"cluster" | "logs">("cluster");
@@ -223,6 +261,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ lang }) => {
     setServerNodes(sqlDb.getServerNodes());
     setSystemLogs(sqlDb.getSystemLogs());
     setSubscriptionPlans(sqlDb.getSubscriptionPlans());
+    setAgents(sqlDb.getAgents());
   };
 
   const [isRebootingFleet, setIsRebootingFleet] = useState<boolean>(false);
@@ -1488,7 +1527,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ lang }) => {
             </button>
 
             <button
-              onClick={() => handleSelectRiskMode("B_BOOK")}
+              onClick={() => {
+                handleSelectRiskMode("B_BOOK");
+                setShowBBookModal(true);
+              }}
               className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
                 settings.riskMode === "B_BOOK"
                   ? "bg-amber-500 text-slate-950 shadow-md shadow-amber-500/20"
@@ -1497,8 +1539,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ lang }) => {
             >
               <Zap className="w-3.5 h-3.5" />
               <span>{isAr ? "B-Book (صانع سوق)" : "B-Book (Internal)"}</span>
-              <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-amber-400/20 text-amber-300 border border-amber-400/40 font-bold">
-                قيد التعديل
+              <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-bold flex items-center gap-1">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                Active
               </span>
             </button>
 
@@ -1563,8 +1606,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ lang }) => {
 
           {/* Card 2: B-Book Internal Route */}
           <div
-            onClick={() => handleSelectRiskMode("B_BOOK")}
-            className={`p-4 rounded-xl border transition-all cursor-pointer relative ${
+            onClick={() => {
+              handleSelectRiskMode("B_BOOK");
+              setShowBBookModal(true);
+            }}
+            className={`p-4 rounded-xl border transition-all cursor-pointer relative group hover:border-amber-500/60 ${
               settings.riskMode === "B_BOOK"
                 ? "bg-amber-950/30 border-amber-500/60 shadow-lg shadow-amber-500/10 ring-1 ring-amber-500/40"
                 : "bg-[#0f1422] border-slate-800 hover:border-slate-700"
@@ -1578,15 +1624,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ lang }) => {
                 <div className="text-sm font-bold text-white font-sans">B-Book (Dealing Desk)</div>
               </div>
               <div className="flex items-center gap-1.5">
-                <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40 flex items-center gap-1">
-                  <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />
-                  <span>{isAr ? "( قيد التعديل )" : "( Under Modification )"}</span>
+                <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 flex items-center gap-1">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                  <span>Active</span>
                 </span>
-                {settings.riskMode === "B_BOOK" && (
-                  <span className="text-[9px] font-mono font-bold px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40">
-                    ACTIVE
-                  </span>
-                )}
+                <span className="text-[9px] font-mono font-bold px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40 flex items-center gap-1">
+                  <SlidersHorizontal className="w-3 h-3" />
+                  <span>{isAr ? "تحكم بالمستخدمين والصفقات" : "Manage Desk"}</span>
+                </span>
               </div>
             </div>
             <p className="mt-2.5 text-xs text-slate-300 font-sans leading-relaxed">
@@ -1671,6 +1716,21 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ lang }) => {
               {pendingFundsCount}
             </span>
           )}
+        </button>
+
+        <button
+          onClick={() => setActiveTab("agents")}
+          className={`flex items-center gap-2 px-3.5 py-2 rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
+            activeTab === "agents"
+              ? "bg-gradient-to-r from-purple-500/25 to-indigo-500/25 border border-purple-500/40 text-purple-300 font-bold shadow-sm"
+              : "text-slate-400 hover:text-white"
+          }`}
+        >
+          <Briefcase className="w-4 h-4 text-purple-400" />
+          <span>{isAr ? "الوكلاء والكومشن (IB Network)" : "Agents & Commissions"}</span>
+          <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-purple-500/15 text-purple-300 font-bold">
+            {agents.length}
+          </span>
         </button>
 
         <button
@@ -2273,6 +2333,377 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ lang }) => {
                 )}
               </tbody>
             </table>
+          </div>
+        </div>
+      )}
+
+      {/* --- TAB: AGENTS & COMMISSIONS NETWORK (IB CRM) --- */}
+      {activeTab === "agents" && (
+        <div className="space-y-6">
+          {/* Header Banner */}
+          <div className="bg-[#0c1322] border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xl space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-800">
+              <div>
+                <h2 className="text-lg font-bold text-white flex items-center gap-2">
+                  <Briefcase className="w-5 h-5 text-purple-400" />
+                  <span>{isAr ? "إدارة شبكة الوكلاء والكومشن (Introducing Brokers / IB Network)" : "Agents & Commission Management (IB CRM)"}</span>
+                </h2>
+                <p className="text-xs text-slate-400 mt-0.5">
+                  {isAr
+                    ? "تحديد وإدارة نسبة الكومشن لكل وكيل معتمد ومتابعة المتداولين المحالين وأحجام التداول الناتجة وصرف العمولات."
+                    : "Admin authority to configure custom commission rates per IB, monitor referred client portfolios, and execute payouts."}
+                </p>
+              </div>
+
+              <button
+                onClick={() => setShowAddAgentModal(true)}
+                className="flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-bold text-xs shadow-lg shadow-purple-500/20 transition-all cursor-pointer self-start sm:self-auto"
+              >
+                <UserPlus className="w-4 h-4" />
+                <span>{isAr ? "إضافة وكيل معتمد جديد" : "Add New Agent"}</span>
+              </button>
+            </div>
+
+            {/* 4 Key Summary Stats */}
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-3 pt-1">
+              <div className="p-3.5 rounded-xl bg-[#0f1422] border border-slate-800">
+                <span className="text-[11px] text-slate-400">{isAr ? "الوكلاء المعتمدون:" : "Active IBs:"}</span>
+                <div className="text-xl font-bold font-mono text-purple-400 mt-1">{agents.length}</div>
+                <div className="text-[10px] text-slate-500 mt-0.5">{isAr ? "شركاء وساطة مسجلين" : "Registered partners"}</div>
+              </div>
+
+              <div className="p-3.5 rounded-xl bg-[#0f1422] border border-slate-800">
+                <span className="text-[11px] text-slate-400">{isAr ? "المتداولون المحالون:" : "Referred Traders:"}</span>
+                <div className="text-xl font-bold font-mono text-sky-400 mt-1">
+                  {users.filter((u) => !!u.agentId).length}
+                </div>
+                <div className="text-[10px] text-slate-500 mt-0.5">{isAr ? "حسابات تداول نشطة" : "Active accounts"}</div>
+              </div>
+
+              <div className="p-3.5 rounded-xl bg-[#0f1422] border border-slate-800">
+                <span className="text-[11px] text-slate-400">{isAr ? "إجمالي أحجام التداول:" : "Total IB Lots:"}</span>
+                <div className="text-xl font-bold font-mono text-amber-400 mt-1">
+                  {agents.reduce((acc, a) => acc + (a.totalVolumeLots || 0), 0).toFixed(1)} <span className="text-xs">Lots</span>
+                </div>
+                <div className="text-[10px] text-slate-500 mt-0.5">{isAr ? "حجم العقود المنفذة" : "Executed contract volume"}</div>
+              </div>
+
+              <div className="p-3.5 rounded-xl bg-[#0f1422] border border-slate-800">
+                <span className="text-[11px] text-slate-400">{isAr ? "إجمالي العمولات المكتسبة:" : "Total Commissions:"}</span>
+                <div className="text-xl font-bold font-mono text-emerald-400 mt-1">
+                  ${agents.reduce((acc, a) => acc + (a.totalEarnedCommission || 0), 0).toLocaleString()}
+                </div>
+                <div className="text-[10px] text-slate-500 mt-0.5">{isAr ? "عمولات مولدة" : "Total earned commissions"}</div>
+              </div>
+            </div>
+          </div>
+
+          {/* Search Bar */}
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+            <div className="relative flex-1 max-w-md">
+              <Search className="w-4 h-4 absolute right-3 top-1/2 -translate-y-1/2 text-slate-500" />
+              <input
+                type="text"
+                placeholder={isAr ? "بحث عن وكيل بالاسم أو الإيميل أو الكود أو البلد..." : "Search agents by name, email, code or country..."}
+                value={agentSearch}
+                onChange={(e) => setAgentSearch(e.target.value)}
+                className="w-full bg-[#0c1322] border border-slate-800 rounded-xl pr-9 pl-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-purple-500"
+              />
+            </div>
+          </div>
+
+          {/* Agents Cards List */}
+          <div className="space-y-4">
+            {agents
+              .filter((a) => {
+                const q = agentSearch.toLowerCase();
+                return (
+                  a.name.toLowerCase().includes(q) ||
+                  a.email.toLowerCase().includes(q) ||
+                  a.referralCode.toLowerCase().includes(q) ||
+                  (a.country && a.country.toLowerCase().includes(q))
+                );
+              })
+              .map((agent) => {
+                const referredUsers = users.filter((u) => u.agentId === agent.id);
+                const isExpanded = expandedAgentId === agent.id;
+                const isEditingComm = editingCommissionAgentId === agent.id;
+
+                return (
+                  <div
+                    key={agent.id}
+                    className="bg-[#0c1322] border border-slate-800 rounded-2xl p-5 shadow-lg space-y-4 hover:border-slate-700/80 transition-all"
+                  >
+                    {/* Agent Header Info */}
+                    <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-800/80">
+                      <div className="flex items-start sm:items-center gap-3">
+                        <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-purple-500/20 to-indigo-500/20 border border-purple-500/30 flex items-center justify-center text-purple-300 font-bold font-mono text-sm shadow-inner shrink-0">
+                          {agent.name.substring(0, 2).toUpperCase()}
+                        </div>
+                        <div>
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <h3 className="font-bold text-white text-base">{agent.name}</h3>
+                            <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-bold flex items-center gap-1">
+                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                              {agent.status.toUpperCase()}
+                            </span>
+                            <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-purple-500/20 text-purple-300 border border-purple-500/40 font-bold">
+                              {isAr ? "كود الإحالة:" : "Code:"} {agent.referralCode}
+                            </span>
+                          </div>
+                          <div className="text-xs text-slate-400 flex items-center gap-3 mt-1 flex-wrap font-mono">
+                            <span>{agent.email}</span>
+                            {agent.phone && <span>• {agent.phone}</span>}
+                            {agent.country && <span>• 🌍 {agent.country}</span>}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-2 self-start md:self-auto text-xs font-mono">
+                        <span className="text-slate-400">{isAr ? "تاريخ الاعتماد:" : "Registered:"}</span>
+                        <span className="text-slate-300">{new Date(agent.createdAt).toLocaleDateString()}</span>
+                      </div>
+                    </div>
+
+                    {/* MANAGER DEFINED COMMISSION PANEL (الكومشن الذي يحدده المدير لكل وكيل) */}
+                    <div className="p-4 rounded-xl bg-gradient-to-r from-purple-950/25 via-slate-900/60 to-indigo-950/25 border border-purple-500/30 space-y-3">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div className="flex items-center gap-2">
+                          <Percent className="w-4 h-4 text-purple-400" />
+                          <span className="text-xs font-bold text-purple-200">
+                            {isAr ? "الكومشن المحدد من قبل المدير لهذا الوكيل:" : "Admin-Configured Commission:"}
+                          </span>
+                        </div>
+
+                        {!isEditingComm ? (
+                          <div className="flex items-center gap-2">
+                            <span className="px-3 py-1 rounded-lg bg-purple-500/20 border border-purple-500/40 text-purple-300 font-mono font-bold text-sm">
+                              {agent.commissionType === "per_lot"
+                                ? `$${agent.commissionRate.toFixed(2)} ${isAr ? "لكل لوت قياسي" : "per Standard Lot"}`
+                                : `${agent.commissionRate}% ${isAr ? "من عوائد السبريد" : "of Spread"}`}
+                            </span>
+                            <button
+                              onClick={() => {
+                                setEditingCommissionAgentId(agent.id);
+                                setEditCommissionRateInput(agent.commissionRate.toString());
+                                setEditCommissionTypeInput(agent.commissionType);
+                              }}
+                              className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs border border-slate-700 flex items-center gap-1 cursor-pointer transition-all"
+                            >
+                              <Edit2 className="w-3 h-3 text-purple-400" />
+                              <span>{isAr ? "تعديل الكومشن" : "Edit Commission"}</span>
+                            </button>
+                          </div>
+                        ) : (
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <div className="flex items-center gap-1.5 bg-[#0c1322] border border-purple-500/50 rounded-lg px-2 py-1">
+                              <span className="text-xs text-slate-400 font-mono">
+                                {editCommissionTypeInput === "per_lot" ? "$" : "%"}
+                              </span>
+                              <input
+                                type="number"
+                                step="0.5"
+                                value={editCommissionRateInput}
+                                onChange={(e) => setEditCommissionRateInput(e.target.value)}
+                                className="w-20 bg-transparent text-white font-mono text-xs font-bold focus:outline-none"
+                              />
+                            </div>
+                            <select
+                              value={editCommissionTypeInput}
+                              onChange={(e) => setEditCommissionTypeInput(e.target.value as any)}
+                              className="bg-[#0c1322] border border-slate-700 rounded-lg px-2 py-1 text-xs text-white focus:outline-none"
+                            >
+                              <option value="per_lot">{isAr ? "دولار لكل لوت ($/Lot)" : "$ per Lot"}</option>
+                              <option value="spread_share_pct">{isAr ? "% من السبريد" : "% Spread Share"}</option>
+                            </select>
+                            <button
+                              onClick={() => {
+                                const rateNum = parseFloat(editCommissionRateInput);
+                                if (!isNaN(rateNum) && rateNum >= 0) {
+                                  sqlDb.updateAgentCommission(agent.id, rateNum, editCommissionTypeInput);
+                                  setAgents(sqlDb.getAgents());
+                                  setEditingCommissionAgentId(null);
+                                  setStatusFeedback({
+                                    type: "success",
+                                    text: isAr
+                                      ? `✅ تم تعديل كومشن الوكيل [${agent.name}] إلى ${rateNum} (${editCommissionTypeInput === "per_lot" ? "$/Lot" : "%"}) بنجاح`
+                                      : `Commission for ${agent.name} updated to ${rateNum} successfully`
+                                  });
+                                  setTimeout(() => setStatusFeedback(null), 4000);
+                                }
+                              }}
+                              className="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs flex items-center gap-1 cursor-pointer transition-all shadow-md shadow-emerald-600/20"
+                            >
+                              <Check className="w-3 h-3" />
+                              <span>{isAr ? "حفظ" : "Save"}</span>
+                            </button>
+                            <button
+                              onClick={() => setEditingCommissionAgentId(null)}
+                              className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs cursor-pointer transition-all"
+                            >
+                              {isAr ? "إلغاء" : "Cancel"}
+                            </button>
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Commission Financial Stats Row */}
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2 border-t border-purple-500/20 text-xs font-mono">
+                        <div className="p-2 rounded-lg bg-black/30 border border-slate-800">
+                          <span className="text-[10px] text-slate-400 block">{isAr ? "الحجم المنفذ:" : "Traded Volume:"}</span>
+                          <span className="text-white font-bold">{agent.totalVolumeLots.toFixed(2)} Lots</span>
+                        </div>
+                        <div className="p-2 rounded-lg bg-black/30 border border-slate-800">
+                          <span className="text-[10px] text-slate-400 block">{isAr ? "إجمالي الكومشن:" : "Total Earned:"}</span>
+                          <span className="text-emerald-400 font-bold">${agent.totalEarnedCommission.toLocaleString()}</span>
+                        </div>
+                        <div className="p-2 rounded-lg bg-black/30 border border-slate-800">
+                          <span className="text-[10px] text-slate-400 block">{isAr ? "الكومشن المستحق (معلق):" : "Pending Commission:"}</span>
+                          <span className="text-amber-400 font-bold">${agent.pendingCommission.toLocaleString()}</span>
+                        </div>
+                        <div className="p-2 rounded-lg bg-black/30 border border-slate-800 flex items-center justify-between">
+                          <div>
+                            <span className="text-[10px] text-slate-400 block">{isAr ? "الكومشن المصروف:" : "Paid Out:"}</span>
+                            <span className="text-sky-400 font-bold">${agent.paidCommission.toLocaleString()}</span>
+                          </div>
+                          {agent.pendingCommission > 0 && (
+                            <button
+                              onClick={() => {
+                                sqlDb.payAgentCommission(agent.id);
+                                setAgents(sqlDb.getAgents());
+                                setStatusFeedback({
+                                  type: "success",
+                                  text: isAr
+                                    ? `✅ تم صرف الكومشن المستحق للوكيل [${agent.name}] بقيمة $${agent.pendingCommission} بنجاح`
+                                    : `Pending commission paid to ${agent.name}`
+                                });
+                                setTimeout(() => setStatusFeedback(null), 4000);
+                              }}
+                              className="px-2 py-1 rounded bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 text-[10px] font-bold cursor-pointer transition-all"
+                            >
+                              {isAr ? "صرف الآن" : "Pay"}
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* USERS REFERRED BY THIS AGENT (المستخدمين الذين جاء بهم الوكيل) */}
+                    <div className="space-y-2">
+                      <button
+                        onClick={() => setExpandedAgentId(isExpanded ? null : agent.id)}
+                        className="w-full flex items-center justify-between p-3 rounded-xl bg-[#0f1422] hover:bg-slate-800/60 border border-slate-800 text-xs font-bold text-slate-300 transition-all cursor-pointer"
+                      >
+                        <div className="flex items-center gap-2">
+                          <Users className="w-4 h-4 text-sky-400" />
+                          <span>
+                            {isAr
+                              ? `المستخدمين الذين جاء بهم هذا الوكيل (${referredUsers.length} متداول مسجل)`
+                              : `Users Referred by this Agent (${referredUsers.length} traders)`}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-1.5 text-slate-400">
+                          <span className="text-[11px] font-mono">
+                            {isExpanded ? (isAr ? "إخفاء الحسابات" : "Collapse") : (isAr ? "عرض الحسابات المحالة" : "View Referred Traders")}
+                          </span>
+                          {isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+                        </div>
+                      </button>
+
+                      {isExpanded && (
+                        <div className="p-3 bg-[#0a0f1d] border border-slate-800/90 rounded-xl space-y-3">
+                          {referredUsers.length === 0 ? (
+                            <div className="text-center py-6 text-slate-500 text-xs">
+                              <Users className="w-8 h-8 mx-auto mb-2 opacity-40 text-purple-400" />
+                              <p>{isAr ? "لا يوجد متداولين مسجلين بكود هذا الوكيل حتى الآن." : "No traders referred by this agent yet."}</p>
+                            </div>
+                          ) : (
+                            <div className="overflow-x-auto">
+                              <table className="w-full text-right text-xs">
+                                <thead>
+                                  <tr className="border-b border-slate-800 text-slate-400 font-mono text-[11px]">
+                                    <th className="pb-2 text-right">{isAr ? "العميل المسجل" : "Referred Client"}</th>
+                                    <th className="pb-2 text-right">{isAr ? "البلد" : "Country"}</th>
+                                    <th className="pb-2 text-right">{isAr ? "الرصيد / السيولة" : "Balance / Equity"}</th>
+                                    <th className="pb-2 text-right">{isAr ? "توجيه الحساب" : "Book Routing"}</th>
+                                    <th className="pb-2 text-right">{isAr ? "التوثيق KYC" : "KYC"}</th>
+                                    <th className="pb-2 text-right">{isAr ? "تاريخ التسجيل" : "Joined"}</th>
+                                    <th className="pb-2 text-right">{isAr ? "إجراء سريع" : "Action"}</th>
+                                  </tr>
+                                </thead>
+                                <tbody className="divide-y divide-slate-800/60 font-mono">
+                                  {referredUsers.map((client) => {
+                                    const clientBook = client.bookAssignment || "B_BOOK";
+                                    return (
+                                      <tr key={client.id} className="hover:bg-slate-800/30 transition-colors">
+                                        <td className="py-2.5">
+                                          <div className="font-bold text-white font-sans">{client.name}</div>
+                                          <div className="text-[10px] text-slate-400 font-mono">{client.email}</div>
+                                        </td>
+                                        <td className="py-2.5 text-slate-300 font-sans">
+                                          {client.country || "غير محدد"}
+                                        </td>
+                                        <td className="py-2.5">
+                                          <span className="text-emerald-400 font-bold">${client.balance.toLocaleString()}</span>
+                                          <div className="text-[10px] text-slate-400">Eq: ${client.equity.toLocaleString()}</div>
+                                        </td>
+                                        <td className="py-2.5">
+                                          <span
+                                            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold ${
+                                              clientBook === "B_BOOK"
+                                                ? "bg-amber-500/20 text-amber-300 border border-amber-500/40"
+                                                : "bg-sky-500/20 text-sky-300 border border-sky-500/40"
+                                            }`}
+                                          >
+                                            {clientBook === "B_BOOK" ? "B-Book (Internal)" : "A-Book (STP Direct)"}
+                                          </span>
+                                        </td>
+                                        <td className="py-2.5">
+                                          <span
+                                            className={`px-1.5 py-0.5 rounded text-[9px] font-bold ${
+                                              client.kycStatus === "verified"
+                                                ? "bg-emerald-500/20 text-emerald-300"
+                                                : "bg-amber-500/20 text-amber-300"
+                                            }`}
+                                          >
+                                            {client.kycStatus.toUpperCase()}
+                                          </span>
+                                        </td>
+                                        <td className="py-2.5 text-[10px] text-slate-400">
+                                          {new Date(client.createdAt).toLocaleDateString()}
+                                        </td>
+                                        <td className="py-2.5">
+                                          <button
+                                            onClick={() => {
+                                              const newBook = clientBook === "B_BOOK" ? "A_BOOK" : "B_BOOK";
+                                              sqlDb.setUserBookAssignment(client.id, newBook);
+                                              setUsers(sqlDb.getUsers());
+                                              setStatusFeedback({
+                                                type: "success",
+                                                text: isAr
+                                                  ? `تم تحويل العميل [${client.name}] إلى [${newBook === "B_BOOK" ? "B-Book" : "A-Book"}]`
+                                                  : `User routed to ${newBook}`
+                                              });
+                                              setTimeout(() => setStatusFeedback(null), 3000);
+                                            }}
+                                            className="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-[10px] font-sans font-bold cursor-pointer transition-all"
+                                          >
+                                            {clientBook === "B_BOOK" ? (isAr ? "تحويل لـ A-Book" : "To A-Book") : (isAr ? "تحويل لـ B-Book" : "To B-Book")}
+                                          </button>
+                                        </td>
+                                      </tr>
+                                    );
+                                  })}
+                                </tbody>
+                              </table>
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
           </div>
         </div>
       )}
@@ -5139,6 +5570,775 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ lang }) => {
             >
               {isAr ? "حسناً، فهمت" : "Got it"}
             </button>
+          </div>
+        </div>
+      )}
+
+      {/* ========================================================================= */}
+      {/* B-BOOK (DEALING DESK) MANAGEMENT MODAL: USERS ROUTING & TRADES CONTROL */}
+      {/* ========================================================================= */}
+      {showBBookModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/85 backdrop-blur-md animate-in fade-in duration-200">
+          <div className="relative w-full max-w-5xl max-h-[92vh] bg-[#0c1322] border-2 border-amber-500/50 rounded-2xl shadow-2xl flex flex-col overflow-hidden">
+            {/* Ambient Top Glow */}
+            <div className="absolute top-0 inset-x-0 h-1.5 bg-gradient-to-r from-amber-500 via-yellow-400 to-amber-600" />
+
+            {/* Modal Header */}
+            <div className="p-5 border-b border-slate-800 flex items-center justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-500/40 flex items-center justify-center text-amber-400 shadow-inner">
+                  <Zap className="w-5 h-5" />
+                </div>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <h3 className="text-base sm:text-lg font-bold text-white font-sans">
+                      {isAr ? "غرفة عمليات B-Book Dealing Desk - التحكم بالمستخدمين والصفقات" : "B-Book Dealing Desk - User Routing & Trades Control"}
+                    </h3>
+                    <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-bold flex items-center gap-1">
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                      Active
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-400 mt-0.5 font-sans">
+                    {isAr
+                      ? "التحكم في وضع المستخدمين على نظام B-Book أو تحويلهم إلى A-Book، مع صلاحية تعديل أو إغلاق أو إلغاء صفقاتهم فوراً."
+                      : "Manage client book allocation (B-Book vs A-Book STP) and direct trade intervention desk (override, close, cancel)."}
+                  </p>
+                </div>
+              </div>
+
+              <button
+                onClick={() => setShowBBookModal(false)}
+                className="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white flex items-center justify-center transition-colors cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* High-Level Desk Counters */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 p-4 bg-[#090e1a] border-b border-slate-800/90 text-xs font-mono">
+              <div className="p-2.5 rounded-xl bg-[#0f1422] border border-slate-800">
+                <span className="text-[10px] text-slate-400 block">{isAr ? "عملاء B-Book:" : "B-Book Clients:"}</span>
+                <span className="text-base font-bold text-amber-400">
+                  {users.filter((u) => (u.bookAssignment || "B_BOOK") === "B_BOOK").length} / {users.length}
+                </span>
+              </div>
+              <div className="p-2.5 rounded-xl bg-[#0f1422] border border-slate-800">
+                <span className="text-[10px] text-slate-400 block">{isAr ? "عملاء A-Book (STP):" : "A-Book Clients:"}</span>
+                <span className="text-base font-bold text-sky-400">
+                  {users.filter((u) => u.bookAssignment === "A_BOOK").length} / {users.length}
+                </span>
+              </div>
+              <div className="p-2.5 rounded-xl bg-[#0f1422] border border-slate-800">
+                <span className="text-[10px] text-slate-400 block">{isAr ? "صفقات B-Book المفتوحة:" : "Open Desk Trades:"}</span>
+                <span className="text-base font-bold text-emerald-400">
+                  {trades.filter((t) => t.status === "OPEN" && (t.book === "B_BOOK" || !t.book)).length}
+                </span>
+              </div>
+              <div className="p-2.5 rounded-xl bg-[#0f1422] border border-slate-800">
+                <span className="text-[10px] text-slate-400 block">{isAr ? "أرباح التغطية (Desk PnL):" : "Desk Net PnL:"}</span>
+                <span className="text-base font-bold text-emerald-300">+£18,450.00</span>
+              </div>
+            </div>
+
+            {/* Sub-Tabs: Users Management vs Trades Control */}
+            <div className="px-5 pt-3 border-b border-slate-800 flex items-center gap-2">
+              <button
+                onClick={() => setBBookActiveTab("users")}
+                className={`flex items-center gap-2 pb-2.5 px-3 text-xs font-bold border-b-2 transition-all cursor-pointer ${
+                  bBookActiveTab === "users"
+                    ? "border-amber-400 text-amber-300"
+                    : "border-transparent text-slate-400 hover:text-white"
+                }`}
+              >
+                <Users className="w-4 h-4" />
+                <span>{isAr ? "التحكم بالمستخدمين وتوزيعهم (B-Book / A-Book)" : "Manage Users Routing"}</span>
+                <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-amber-500/20 text-amber-300">
+                  {users.length}
+                </span>
+              </button>
+
+              <button
+                onClick={() => setBBookActiveTab("trades")}
+                className={`flex items-center gap-2 pb-2.5 px-3 text-xs font-bold border-b-2 transition-all cursor-pointer ${
+                  bBookActiveTab === "trades"
+                    ? "border-amber-400 text-amber-300"
+                    : "border-transparent text-slate-400 hover:text-white"
+                }`}
+              >
+                <Activity className="w-4 h-4" />
+                <span>{isAr ? "التحكم بصفقات المتداولين (Dealing Desk Interventions)" : "Control User Trades"}</span>
+                <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-emerald-500/20 text-emerald-300">
+                  {trades.length}
+                </span>
+              </button>
+            </div>
+
+            {/* Modal Body Scrollable Area */}
+            <div className="p-5 overflow-y-auto flex-1 space-y-4">
+              {/* SUBTAB 1: USERS ON B-BOOK */}
+              {bBookActiveTab === "users" && (
+                <div className="space-y-4">
+                  {/* Filters & Search */}
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div className="relative flex-1 max-w-sm">
+                      <Search className="w-4 h-4 absolute right-3 top-1/2 -translate-y-1/2 text-slate-500" />
+                      <input
+                        type="text"
+                        placeholder={isAr ? "بحث عن مستخدم بالاسم أو الإيميل..." : "Search user by name or email..."}
+                        value={bBookUserSearch}
+                        onChange={(e) => setBBookUserSearch(e.target.value)}
+                        className="w-full bg-[#090e1a] border border-slate-800 rounded-xl pr-9 pl-3 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-500"
+                      />
+                    </div>
+
+                    <div className="flex items-center gap-1.5 text-xs font-mono">
+                      <button
+                        onClick={() => setBBookUserFilter("ALL")}
+                        className={`px-2.5 py-1 rounded-lg font-bold cursor-pointer transition-colors ${
+                          bBookUserFilter === "ALL" ? "bg-slate-700 text-white" : "text-slate-400 hover:text-white"
+                        }`}
+                      >
+                        {isAr ? "الكل" : "All"} ({users.length})
+                      </button>
+                      <button
+                        onClick={() => setBBookUserFilter("B_BOOK")}
+                        className={`px-2.5 py-1 rounded-lg font-bold cursor-pointer transition-colors ${
+                          bBookUserFilter === "B_BOOK" ? "bg-amber-500/20 text-amber-300 border border-amber-500/40" : "text-slate-400 hover:text-white"
+                        }`}
+                      >
+                        B-Book ({users.filter((u) => (u.bookAssignment || "B_BOOK") === "B_BOOK").length})
+                      </button>
+                      <button
+                        onClick={() => setBBookUserFilter("A_BOOK")}
+                        className={`px-2.5 py-1 rounded-lg font-bold cursor-pointer transition-colors ${
+                          bBookUserFilter === "A_BOOK" ? "bg-sky-500/20 text-sky-300 border border-sky-500/40" : "text-slate-400 hover:text-white"
+                        }`}
+                      >
+                        A-Book ({users.filter((u) => u.bookAssignment === "A_BOOK").length})
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Users Table */}
+                  <div className="overflow-x-auto border border-slate-800 rounded-xl">
+                    <table className="w-full text-right text-xs">
+                      <thead>
+                        <tr className="bg-[#090e1a] border-b border-slate-800 text-slate-400 font-mono text-[11px]">
+                          <th className="p-3 text-right">{isAr ? "المتداول" : "Trader"}</th>
+                          <th className="p-3 text-right">{isAr ? "البلد" : "Country"}</th>
+                          <th className="p-3 text-right">{isAr ? "الرصيد / السيولة" : "Balance / Equity"}</th>
+                          <th className="p-3 text-right">{isAr ? "الصفقات المفتوحة" : "Open Trades"}</th>
+                          <th className="p-3 text-right">{isAr ? "نظام التوجيه الحالي" : "Current Book"}</th>
+                          <th className="p-3 text-center">{isAr ? "التحكم بالنظام (وضع على B-Book أو لا)" : "Book Routing Toggle"}</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-800/60 font-mono bg-[#0c1322]">
+                        {users
+                          .filter((u) => {
+                            const q = bBookUserSearch.toLowerCase();
+                            const matchSearch = u.name.toLowerCase().includes(q) || u.email.toLowerCase().includes(q);
+                            const book = u.bookAssignment || "B_BOOK";
+                            const matchFilter = bBookUserFilter === "ALL" || book === bBookUserFilter;
+                            return matchSearch && matchFilter;
+                          })
+                          .map((u) => {
+                            const currentBook = u.bookAssignment || "B_BOOK";
+                            const userOpenTrades = trades.filter((t) => t.userId === u.id && t.status === "OPEN");
+
+                            return (
+                              <tr key={u.id} className="hover:bg-slate-800/40 transition-colors">
+                                <td className="p-3 font-sans">
+                                  <div className="font-bold text-white flex items-center gap-1.5">
+                                    <span>{u.name}</span>
+                                    {u.role === "admin" && (
+                                      <span className="text-[9px] px-1 rounded bg-rose-500/20 text-rose-300 font-mono">ADMIN</span>
+                                    )}
+                                  </div>
+                                  <div className="text-[10px] text-slate-400 font-mono">{u.email}</div>
+                                </td>
+
+                                <td className="p-3 font-sans text-slate-300">
+                                  {u.country || "غير محدد"}
+                                </td>
+
+                                <td className="p-3">
+                                  <div className="text-emerald-400 font-bold">${u.balance.toLocaleString()}</div>
+                                  <div className="text-[10px] text-slate-400">Eq: ${u.equity.toLocaleString()}</div>
+                                </td>
+
+                                <td className="p-3">
+                                  <span className="px-2 py-0.5 rounded bg-slate-800 text-slate-300 font-bold">
+                                    {userOpenTrades.length} {isAr ? "صفقة" : "trades"}
+                                  </span>
+                                </td>
+
+                                <td className="p-3">
+                                  <span
+                                    className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold ${
+                                      currentBook === "B_BOOK"
+                                        ? "bg-amber-500/20 text-amber-300 border border-amber-500/40 shadow-sm"
+                                        : "bg-sky-500/20 text-sky-300 border border-sky-500/40 shadow-sm"
+                                    }`}
+                                  >
+                                    {currentBook === "B_BOOK" ? (
+                                      <>
+                                        <Zap className="w-3.5 h-3.5 text-amber-400" />
+                                        <span>B-Book (Dealing Desk)</span>
+                                      </>
+                                    ) : (
+                                      <>
+                                        <ArrowRightLeft className="w-3.5 h-3.5 text-sky-400" />
+                                        <span>A-Book (STP Direct)</span>
+                                      </>
+                                    )}
+                                  </span>
+                                </td>
+
+                                <td className="p-3 text-center">
+                                  {currentBook === "B_BOOK" ? (
+                                    <button
+                                      onClick={() => {
+                                        sqlDb.setUserBookAssignment(u.id, "A_BOOK");
+                                        setUsers(sqlDb.getUsers());
+                                        setTrades(sqlDb.getTrades());
+                                        setStatusFeedback({
+                                          type: "success",
+                                          text: isAr
+                                            ? `✅ تم نقل العميل [${u.name}] بنجاح إلى نظام A-Book (تمرير STP مباشر)`
+                                            : `Client ${u.name} moved to A-Book STP Direct`
+                                        });
+                                        setTimeout(() => setStatusFeedback(null), 3500);
+                                      }}
+                                      className="px-3 py-1.5 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/40 text-xs font-sans font-bold flex items-center gap-1.5 mx-auto transition-all cursor-pointer shadow-sm"
+                                    >
+                                      <ArrowRightLeft className="w-3.5 h-3.5" />
+                                      <span>{isAr ? "إلغاء وضع B-Book (تحويل لـ A-Book)" : "Shift to A-Book"}</span>
+                                    </button>
+                                  ) : (
+                                    <button
+                                      onClick={() => {
+                                        sqlDb.setUserBookAssignment(u.id, "B_BOOK");
+                                        setUsers(sqlDb.getUsers());
+                                        setTrades(sqlDb.getTrades());
+                                        setStatusFeedback({
+                                          type: "success",
+                                          text: isAr
+                                            ? `✅ تم وضع العميل [${u.name}] على نظام B-Book (صانع سوق Dealing Desk) بنجاح`
+                                            : `Client ${u.name} assigned to B-Book Dealing Desk`
+                                        });
+                                        setTimeout(() => setStatusFeedback(null), 3500);
+                                      }}
+                                      className="px-3 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 text-xs font-sans font-bold flex items-center gap-1.5 mx-auto transition-all cursor-pointer shadow-sm"
+                                    >
+                                      <Zap className="w-3.5 h-3.5 text-amber-400" />
+                                      <span>{isAr ? "وضع على B-Book (Dealing Desk)" : "Assign to B-Book"}</span>
+                                    </button>
+                                  )}
+                                </td>
+                              </tr>
+                            );
+                          })}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
+
+              {/* SUBTAB 2: TRADES INTERVENTION & CONTROL */}
+              {bBookActiveTab === "trades" && (
+                <div className="space-y-4">
+                  {/* Filters & Search */}
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div className="relative flex-1 max-w-sm">
+                      <Search className="w-4 h-4 absolute right-3 top-1/2 -translate-y-1/2 text-slate-500" />
+                      <input
+                        type="text"
+                        placeholder={isAr ? "بحث بالرمز أو إيميل المتداول أو رقم الصفقة..." : "Search trade by symbol, email or ID..."}
+                        value={bBookTradeSearch}
+                        onChange={(e) => setBBookTradeSearch(e.target.value)}
+                        className="w-full bg-[#090e1a] border border-slate-800 rounded-xl pr-9 pl-3 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-500"
+                      />
+                    </div>
+
+                    <div className="flex items-center gap-1.5 text-xs font-mono">
+                      <button
+                        onClick={() => setBBookTradeFilter("ALL")}
+                        className={`px-2.5 py-1 rounded-lg font-bold cursor-pointer transition-colors ${
+                          bBookTradeFilter === "ALL" ? "bg-slate-700 text-white" : "text-slate-400 hover:text-white"
+                        }`}
+                      >
+                        {isAr ? "كل الصفقات" : "All"} ({trades.length})
+                      </button>
+                      <button
+                        onClick={() => setBBookTradeFilter("OPEN")}
+                        className={`px-2.5 py-1 rounded-lg font-bold cursor-pointer transition-colors ${
+                          bBookTradeFilter === "OPEN" ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/40" : "text-slate-400 hover:text-white"
+                        }`}
+                      >
+                        {isAr ? "المفتوحة فقط" : "Open"} ({trades.filter((t) => t.status === "OPEN").length})
+                      </button>
+                      <button
+                        onClick={() => setBBookTradeFilter("CLOSED")}
+                        className={`px-2.5 py-1 rounded-lg font-bold cursor-pointer transition-colors ${
+                          bBookTradeFilter === "CLOSED" ? "bg-slate-800 text-slate-300" : "text-slate-400 hover:text-white"
+                        }`}
+                      >
+                        {isAr ? "المغلقة" : "Closed"} ({trades.filter((t) => t.status === "CLOSED").length})
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Trades Control Table */}
+                  <div className="overflow-x-auto border border-slate-800 rounded-xl">
+                    <table className="w-full text-right text-xs">
+                      <thead>
+                        <tr className="bg-[#090e1a] border-b border-slate-800 text-slate-400 font-mono text-[11px]">
+                          <th className="p-3 text-right">{isAr ? "رقم الصفقة / التوقيت" : "Trade ID / Time"}</th>
+                          <th className="p-3 text-right">{isAr ? "المتداول" : "Trader"}</th>
+                          <th className="p-3 text-right">{isAr ? "الرمز والنوع" : "Symbol & Type"}</th>
+                          <th className="p-3 text-right">{isAr ? "الحجم (Lots)" : "Lots"}</th>
+                          <th className="p-3 text-right">{isAr ? "سعر الدخول / الحالي" : "Entry / Current"}</th>
+                          <th className="p-3 text-right">{isAr ? "الربح/الخسارة (PnL)" : "PnL"}</th>
+                          <th className="p-3 text-right">{isAr ? "النظام" : "Book"}</th>
+                          <th className="p-3 text-center">{isAr ? "تحكم الإدارة الفوري (Dealing Desk Actions)" : "Admin Desk Actions"}</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-800/60 font-mono bg-[#0c1322]">
+                        {trades
+                          .filter((t) => {
+                            const q = bBookTradeSearch.toLowerCase();
+                            const matchSearch = t.symbol.toLowerCase().includes(q) || t.userEmail.toLowerCase().includes(q) || t.id.toLowerCase().includes(q);
+                            const matchFilter = bBookTradeFilter === "ALL" || t.status === bBookTradeFilter;
+                            return matchSearch && matchFilter;
+                          })
+                          .map((trade) => {
+                            const isOpen = trade.status === "OPEN";
+                            const tradeBook = trade.book || "B_BOOK";
+
+                            return (
+                              <tr key={trade.id} className="hover:bg-slate-800/40 transition-colors">
+                                <td className="p-3">
+                                  <div className="font-bold text-white">{trade.id}</div>
+                                  <div className="text-[10px] text-slate-500">{new Date(trade.openedAt).toLocaleTimeString()}</div>
+                                  {trade.adminModified && (
+                                    <span className="text-[9px] px-1 py-0.2 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                                      MODIFIED
+                                    </span>
+                                  )}
+                                </td>
+
+                                <td className="p-3 font-sans">
+                                  <div className="text-white text-[11px] font-bold">{trade.userEmail.split("@")[0]}</div>
+                                  <div className="text-[10px] text-slate-500 font-mono">{trade.userEmail}</div>
+                                </td>
+
+                                <td className="p-3">
+                                  <div className="font-bold text-white">{trade.symbol}</div>
+                                  <span
+                                    className={`px-1.5 py-0.2 rounded text-[10px] font-bold ${
+                                      trade.type === "BUY" ? "bg-emerald-500/20 text-emerald-400" : "bg-rose-500/20 text-rose-400"
+                                    }`}
+                                  >
+                                    {trade.type}
+                                  </span>
+                                </td>
+
+                                <td className="p-3 font-bold text-white">{trade.lots} Lots</td>
+
+                                <td className="p-3">
+                                  <div className="text-slate-300">{trade.entryPrice.toFixed(4)}</div>
+                                  <div className="text-[10px] text-slate-500">Cur: {trade.currentPrice.toFixed(4)}</div>
+                                </td>
+
+                                <td className="p-3 font-bold">
+                                  <span className={trade.pnl >= 0 ? "text-emerald-400" : "text-rose-400"}>
+                                    {trade.pnl >= 0 ? "+" : ""}${trade.pnl.toFixed(2)}
+                                  </span>
+                                </td>
+
+                                <td className="p-3">
+                                  <span
+                                    className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                                      tradeBook === "B_BOOK"
+                                        ? "bg-amber-500/20 text-amber-300 border border-amber-500/30"
+                                        : "bg-sky-500/20 text-sky-300 border border-sky-500/30"
+                                    }`}
+                                  >
+                                    {tradeBook === "B_BOOK" ? "B-Book" : "A-Book"}
+                                  </span>
+                                </td>
+
+                                <td className="p-3">
+                                  {isOpen ? (
+                                    <div className="flex items-center justify-center gap-1.5 flex-wrap">
+                                      {/* 1. Close Trade Button */}
+                                      <button
+                                        onClick={() => {
+                                          sqlDb.closeTradeByAdmin(trade.id, trade.currentPrice, trade.pnl, "إغلاق فوري من مدير غرفة مقاصة B-Book");
+                                          setTrades(sqlDb.getTrades());
+                                          setUsers(sqlDb.getUsers());
+                                          setStatusFeedback({
+                                            type: "success",
+                                            text: isAr
+                                              ? `✅ تم إغلاق الصفقة [${trade.id}] بربح/خسارة $${trade.pnl} بنجاح`
+                                              : `Trade ${trade.id} closed successfully`
+                                          });
+                                          setTimeout(() => setStatusFeedback(null), 3000);
+                                        }}
+                                        title={isAr ? "إغلاق الصفقة فوراً" : "Close Trade Immediately"}
+                                        className="px-2 py-1 rounded bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/40 text-[10px] font-sans font-bold flex items-center gap-1 cursor-pointer transition-all"
+                                      >
+                                        <XCircle className="w-3 h-3" />
+                                        <span>{isAr ? "إغلاق فوراً" : "Close"}</span>
+                                      </button>
+
+                                      {/* 2. Override PnL/Price Button */}
+                                      <button
+                                        onClick={() => {
+                                          setEditingTrade(trade);
+                                          setEditTradePnl(trade.pnl.toString());
+                                          setEditTradePrice(trade.currentPrice.toString());
+                                          setEditTradeNote(trade.adminNote || "تعديل سبريد / تسوية غرفة المقاصة");
+                                        }}
+                                        title={isAr ? "تعديل الربح والخسارة / المعلمات" : "Override PnL / Parameters"}
+                                        className="px-2 py-1 rounded bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 text-[10px] font-sans font-bold flex items-center gap-1 cursor-pointer transition-all"
+                                      >
+                                        <Edit2 className="w-3 h-3" />
+                                        <span>{isAr ? "تعديل PnL" : "Edit PnL"}</span>
+                                      </button>
+
+                                      {/* 3. Shift Book Routing */}
+                                      <button
+                                        onClick={() => {
+                                          const nextBook = tradeBook === "B_BOOK" ? "A_BOOK" : "B_BOOK";
+                                          sqlDb.updateUserTradeByAdmin(trade.id, { book: nextBook });
+                                          setTrades(sqlDb.getTrades());
+                                          setStatusFeedback({
+                                            type: "success",
+                                            text: isAr
+                                              ? `✅ تم نقل الصفقة [${trade.id}] إلى ${nextBook === "B_BOOK" ? "B-Book" : "A-Book"}`
+                                              : `Trade ${trade.id} shifted to ${nextBook}`
+                                          });
+                                          setTimeout(() => setStatusFeedback(null), 3000);
+                                        }}
+                                        title={isAr ? "تحويل الصفقة إلى A-Book أو B-Book" : "Shift Book"}
+                                        className="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-[10px] font-sans font-bold flex items-center gap-1 cursor-pointer transition-all"
+                                      >
+                                        <ArrowRightLeft className="w-3 h-3" />
+                                        <span>{tradeBook === "B_BOOK" ? "لـ A-Book" : "لـ B-Book"}</span>
+                                      </button>
+
+                                      {/* 4. Cancel Trade */}
+                                      <button
+                                        onClick={() => {
+                                          sqlDb.cancelTradeByAdmin(trade.id, "إلغاء الصفقة بأمر الإدارة بدون احتساب أرباح أو خسائر");
+                                          setTrades(sqlDb.getTrades());
+                                          setStatusFeedback({
+                                            type: "success",
+                                            text: isAr ? `✅ تم إلغاء الصفقة [${trade.id}] بنجاح` : `Trade ${trade.id} cancelled`
+                                          });
+                                          setTimeout(() => setStatusFeedback(null), 3000);
+                                        }}
+                                        title={isAr ? "إلغاء الصفقة كلياً بدون خسارة" : "Cancel Trade"}
+                                        className="px-2 py-1 rounded bg-slate-900 hover:bg-slate-800 text-slate-400 border border-slate-700 text-[10px] font-sans font-bold cursor-pointer transition-all"
+                                      >
+                                        {isAr ? "إلغاء" : "Cancel"}
+                                      </button>
+                                    </div>
+                                  ) : (
+                                    <span className="text-[10px] text-slate-500 font-mono">
+                                      {trade.status} ({trade.closeReason || "Done"})
+                                    </span>
+                                  )}
+                                </td>
+                              </tr>
+                            );
+                          })}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Modal Footer */}
+            <div className="p-4 bg-[#090e1a] border-t border-slate-800 flex items-center justify-between">
+              <div className="text-xs text-slate-400 font-sans flex items-center gap-2">
+                <span className="w-2 h-2 rounded-full bg-emerald-400 inline-block animate-pulse" />
+                <span>{isAr ? "نظام B-Book يعمل بكفاءة كاملة ومتصل بغرفة المقاصة المركزية" : "B-Book Dealing Desk engine active"}</span>
+              </div>
+              <button
+                onClick={() => setShowBBookModal(false)}
+                className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs transition-all cursor-pointer"
+              >
+                {isAr ? "إغلاق النافذة" : "Close Window"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ========================================================================= */}
+      {/* EDIT TRADE OVERRIDE MODAL (B-BOOK DEALING DESK) */}
+      {/* ========================================================================= */}
+      {editingTrade && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-in fade-in">
+          <div className="relative w-full max-w-md bg-[#0c1322] border-2 border-amber-500/50 rounded-2xl p-6 shadow-2xl space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+              <div className="flex items-center gap-2">
+                <Edit2 className="w-4 h-4 text-amber-400" />
+                <h3 className="font-bold text-white text-sm font-sans">
+                  {isAr ? `تعديل صفقة المتداول [${editingTrade.id}]` : `Edit Trade [${editingTrade.id}]`}
+                </h3>
+              </div>
+              <button
+                onClick={() => setEditingTrade(null)}
+                className="text-slate-400 hover:text-white cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="space-y-3 text-xs font-sans">
+              <div className="p-2.5 rounded-lg bg-[#090e1a] border border-slate-800 flex items-center justify-between font-mono">
+                <span className="text-slate-400">{editingTrade.symbol} ({editingTrade.type})</span>
+                <span className="text-white font-bold">{editingTrade.lots} Lots @ {editingTrade.entryPrice}</span>
+              </div>
+
+              <div>
+                <label className="text-slate-300 font-bold block mb-1">
+                  {isAr ? "الربح / الخسارة المعدل ($ PnL):" : "Override PnL ($):"}
+                </label>
+                <input
+                  type="number"
+                  step="1"
+                  value={editTradePnl}
+                  onChange={(e) => setEditTradePnl(e.target.value)}
+                  className="w-full bg-[#090e1a] border border-slate-800 rounded-xl px-3 py-2 text-white font-mono font-bold focus:outline-none focus:border-amber-500"
+                />
+              </div>
+
+              <div>
+                <label className="text-slate-300 font-bold block mb-1">
+                  {isAr ? "السعر الحالي المحدث (Price):" : "Current Price Override:"}
+                </label>
+                <input
+                  type="number"
+                  step="0.0001"
+                  value={editTradePrice}
+                  onChange={(e) => setEditTradePrice(e.target.value)}
+                  className="w-full bg-[#090e1a] border border-slate-800 rounded-xl px-3 py-2 text-white font-mono focus:outline-none focus:border-amber-500"
+                />
+              </div>
+
+              <div>
+                <label className="text-slate-300 font-bold block mb-1">
+                  {isAr ? "ملاحظة الإدارة للتسوية:" : "Admin Override Note:"}
+                </label>
+                <input
+                  type="text"
+                  value={editTradeNote}
+                  onChange={(e) => setEditTradeNote(e.target.value)}
+                  className="w-full bg-[#090e1a] border border-slate-800 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-amber-500"
+                />
+              </div>
+            </div>
+
+            <div className="pt-2 flex items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setEditingTrade(null)}
+                className="px-3 py-1.5 rounded-lg text-slate-400 hover:text-white transition-colors cursor-pointer text-xs"
+              >
+                {isAr ? "إلغاء" : "Cancel"}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const pnlNum = parseFloat(editTradePnl);
+                  const priceNum = parseFloat(editTradePrice);
+                  sqlDb.updateUserTradeByAdmin(editingTrade.id, {
+                    pnl: isNaN(pnlNum) ? undefined : pnlNum,
+                    currentPrice: isNaN(priceNum) ? undefined : priceNum,
+                    adminNote: editTradeNote
+                  });
+                  setTrades(sqlDb.getTrades());
+                  setEditingTrade(null);
+                  setStatusFeedback({
+                    type: "success",
+                    text: isAr ? `✅ تم تحديث بيانات الصفقة [${editingTrade.id}] بنجاح` : "Trade updated successfully"
+                  });
+                  setTimeout(() => setStatusFeedback(null), 3500);
+                }}
+                className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs transition-all cursor-pointer shadow-lg shadow-amber-500/20"
+              >
+                {isAr ? "تطبيق التعديل الإداري" : "Apply Override"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ========================================================================= */}
+      {/* ADD NEW AGENT / IB MODAL */}
+      {/* ========================================================================= */}
+      {showAddAgentModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-in fade-in">
+          <div className="relative w-full max-w-lg bg-[#0c1322] border-2 border-purple-500/50 rounded-2xl p-6 shadow-2xl space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+              <div className="flex items-center gap-2">
+                <UserPlus className="w-5 h-5 text-purple-400" />
+                <h3 className="font-bold text-white text-base font-sans">
+                  {isAr ? "تسجيل وكيل معتمد جديد (New Introducing Broker)" : "Register New Introducing Broker"}
+                </h3>
+              </div>
+              <button
+                onClick={() => setShowAddAgentModal(false)}
+                className="text-slate-400 hover:text-white cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!newAgentName.trim() || !newAgentEmail.trim()) return;
+
+                const code = newAgentCode.trim() || `AG-${Math.floor(1000 + Math.random() * 9000)}`;
+                const commRate = parseFloat(newAgentCommissionRate) || 6.0;
+
+                sqlDb.addAgent({
+                  name: newAgentName.trim(),
+                  email: newAgentEmail.trim(),
+                  phone: newAgentPhone.trim(),
+                  country: newAgentCountry.trim(),
+                  referralCode: code.toUpperCase(),
+                  commissionType: newAgentCommissionType,
+                  commissionRate: commRate,
+                  status: "active"
+                });
+
+                setAgents(sqlDb.getAgents());
+                setShowAddAgentModal(false);
+                setNewAgentName("");
+                setNewAgentEmail("");
+                setNewAgentPhone("");
+                setNewAgentCode("");
+                setStatusFeedback({
+                  type: "success",
+                  text: isAr
+                    ? `✅ تم تسجيل الوكيل المعتمد الجديد [${newAgentName}] بكود [${code.toUpperCase()}] بنجاح`
+                    : `Agent registered successfully`
+                });
+                setTimeout(() => setStatusFeedback(null), 4000);
+              }}
+              className="space-y-3 text-xs font-sans"
+            >
+              <div>
+                <label className="text-slate-300 font-bold block mb-1">{isAr ? "اسم الوكيل / المؤسسة:" : "Agent Name / Entity:"}</label>
+                <input
+                  type="text"
+                  required
+                  placeholder={isAr ? "مثال: الخليج للاستثمار المالي" : "e.g. Gulf Capital Investments"}
+                  value={newAgentName}
+                  onChange={(e) => setNewAgentName(e.target.value)}
+                  className="w-full bg-[#090e1a] border border-slate-800 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-purple-500"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="text-slate-300 font-bold block mb-1">{isAr ? "البريد الإلكتروني:" : "Email:"}</label>
+                  <input
+                    type="email"
+                    required
+                    placeholder="agent@brokerage.com"
+                    value={newAgentEmail}
+                    onChange={(e) => setNewAgentEmail(e.target.value)}
+                    className="w-full bg-[#090e1a] border border-slate-800 rounded-xl px-3 py-2 text-white font-mono focus:outline-none focus:border-purple-500"
+                  />
+                </div>
+                <div>
+                  <label className="text-slate-300 font-bold block mb-1">{isAr ? "رقم الهاتف:" : "Phone:"}</label>
+                  <input
+                    type="text"
+                    placeholder="+966 11 000 0000"
+                    value={newAgentPhone}
+                    onChange={(e) => setNewAgentPhone(e.target.value)}
+                    className="w-full bg-[#090e1a] border border-slate-800 rounded-xl px-3 py-2 text-white font-mono focus:outline-none focus:border-purple-500"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="text-slate-300 font-bold block mb-1">{isAr ? "الدولة:" : "Country:"}</label>
+                  <input
+                    type="text"
+                    placeholder={isAr ? "المملكة العربية السعودية" : "Saudi Arabia"}
+                    value={newAgentCountry}
+                    onChange={(e) => setNewAgentCountry(e.target.value)}
+                    className="w-full bg-[#090e1a] border border-slate-800 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-purple-500"
+                  />
+                </div>
+                <div>
+                  <label className="text-slate-300 font-bold block mb-1">{isAr ? "كود الإحالة المخصص:" : "Referral Code:"}</label>
+                  <input
+                    type="text"
+                    placeholder="GULF-VIP"
+                    value={newAgentCode}
+                    onChange={(e) => setNewAgentCode(e.target.value)}
+                    className="w-full bg-[#090e1a] border border-slate-800 rounded-xl px-3 py-2 text-white font-mono uppercase focus:outline-none focus:border-purple-500"
+                  />
+                </div>
+              </div>
+
+              <div className="p-3.5 rounded-xl bg-purple-950/20 border border-purple-500/30 space-y-2">
+                <label className="text-purple-200 font-bold block">{isAr ? "الكومشن الذي يحدده المدير لهذا الوكيل:" : "Commission Rate Config:"}</label>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <div>
+                    <label className="text-[11px] text-slate-400 block mb-0.5">{isAr ? "نوع العمولة:" : "Commission Type:"}</label>
+                    <select
+                      value={newAgentCommissionType}
+                      onChange={(e) => setNewAgentCommissionType(e.target.value as any)}
+                      className="w-full bg-[#090e1a] border border-slate-800 rounded-xl px-2.5 py-1.5 text-white focus:outline-none focus:border-purple-500"
+                    >
+                      <option value="per_lot">{isAr ? "دولار لكل لوت ($/Lot)" : "$ per Lot"}</option>
+                      <option value="spread_share_pct">{isAr ? "% من السبريد" : "% Spread Share"}</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="text-[11px] text-slate-400 block mb-0.5">{isAr ? "قيمة العمولة:" : "Commission Rate:"}</label>
+                    <input
+                      type="number"
+                      step="0.5"
+                      required
+                      value={newAgentCommissionRate}
+                      onChange={(e) => setNewAgentCommissionRate(e.target.value)}
+                      className="w-full bg-[#090e1a] border border-slate-800 rounded-xl px-2.5 py-1.5 text-white font-mono font-bold focus:outline-none focus:border-purple-500"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className="pt-2 flex items-center justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowAddAgentModal(false)}
+                  className="px-4 py-2 rounded-xl text-slate-400 hover:text-white transition-colors cursor-pointer"
+                >
+                  {isAr ? "إلغاء" : "Cancel"}
+                </button>
+                <button
+                  type="submit"
+                  className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-bold transition-all cursor-pointer shadow-lg shadow-purple-500/20"
+                >
+                  {isAr ? "تسجيل واعتماد الوكيل" : "Register Agent"}
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}

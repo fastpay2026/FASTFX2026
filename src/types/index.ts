@@ -27,6 +27,25 @@ export interface User {
   vipRank?: "STANDARD" | "GOLD" | "PLATINUM" | "BLACK_DIAMOND";
   subscriptionTier?: SubscriptionTierId;
   subscriptionUpdatedAt?: string;
+  bookAssignment?: "A_BOOK" | "B_BOOK";
+  agentId?: string;
+}
+
+export interface Agent {
+  id: string;
+  name: string;
+  email: string;
+  phone?: string;
+  country?: string;
+  referralCode: string;
+  commissionType: "per_lot" | "spread_share_pct";
+  commissionRate: number; // e.g. $6.00 per lot or 25% of spread
+  status: "active" | "suspended";
+  totalVolumeLots: number;
+  totalEarnedCommission: number;
+  pendingCommission: number;
+  paidCommission: number;
+  createdAt: string;
 }
 
 export type SubscriptionTierId = "bronze" | "silver" | "gold";
@@ -85,6 +104,9 @@ export interface Trade {
   openedAt: string;
   closedAt?: string;
   closeReason?: string;
+  book?: "A_BOOK" | "B_BOOK";
+  adminModified?: boolean;
+  adminNote?: string;
 }
 
 export interface Transaction {
@@ -174,7 +196,7 @@ export interface PlatformSettings {
   liquidityProviderProtocol: string;
   liquidityProviderLockReason: string;
   aBookStatus: "قيد التعديل" | "Updating" | string;
-  bBookStatus: "قيد التعديل" | "Updating" | string;
+  bBookStatus: "Active" | "قيد التعديل" | "Updating" | string;
   mt5BridgeStatus: "متاح للربط" | "TRIAL" | string;
   mt5BridgeName: string;
   mt5BridgeHost: string;

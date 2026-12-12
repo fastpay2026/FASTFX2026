@@ -15,7 +15,8 @@ import {
   SystemLogEntry,
   KycSubmissionPayload,
   SubscriptionPlan,
-  SubscriptionTierId
+  SubscriptionTierId,
+  Agent
 } from "../types";
 
 export const SUPER_ADMIN_EMAIL = "admin@fast-fx.uk";
@@ -34,6 +35,7 @@ interface DatabaseState {
   server_nodes: ServerNode[];
   system_logs: SystemLogEntry[];
   subscription_plans: SubscriptionPlan[];
+  agents: Agent[];
 }
 
 const initialMarketInstruments: ManagedMarketPair[] = [
@@ -551,6 +553,57 @@ export const initialSubscriptionPlans: SubscriptionPlan[] = [
   }
 ];
 
+const initialAgents: Agent[] = [
+  {
+    id: "ag_001",
+    name: "كابيتال بارتنرز الشرق الأوسط (Capital Partners ME)",
+    email: "partner.dubai@fastfx-ib.com",
+    phone: "+971 4 332 9901",
+    country: "United Arab Emirates",
+    referralCode: "IB-DUBAI-88",
+    commissionType: "per_lot",
+    commissionRate: 6.5,
+    status: "active",
+    totalVolumeLots: 1420.5,
+    totalEarnedCommission: 9233.25,
+    pendingCommission: 1845.0,
+    paidCommission: 7388.25,
+    createdAt: new Date(Date.now() - 60 * 24 * 3600 * 1000).toISOString()
+  },
+  {
+    id: "ag_002",
+    name: "لندن برايم بارتنرز (London Prime Institutional)",
+    email: "partners@londonprime-ib.co.uk",
+    phone: "+44 20 7946 0882",
+    country: "United Kingdom",
+    referralCode: "IB-LONDON-01",
+    commissionType: "spread_share_pct",
+    commissionRate: 30.0,
+    status: "active",
+    totalVolumeLots: 2850.0,
+    totalEarnedCommission: 17100.0,
+    pendingCommission: 3420.0,
+    paidCommission: 13680.0,
+    createdAt: new Date(Date.now() - 90 * 24 * 3600 * 1000).toISOString()
+  },
+  {
+    id: "ag_003",
+    name: "المجموعة الخليجية للوساطة (Gulf Brokerage Group)",
+    email: "riyadh.ib@gulfcapital.sa",
+    phone: "+966 11 482 7700",
+    country: "Saudi Arabia",
+    referralCode: "IB-GULF-77",
+    commissionType: "per_lot",
+    commissionRate: 8.0,
+    status: "active",
+    totalVolumeLots: 980.0,
+    totalEarnedCommission: 7840.0,
+    pendingCommission: 1560.0,
+    paidCommission: 6280.0,
+    createdAt: new Date(Date.now() - 45 * 24 * 3600 * 1000).toISOString()
+  }
+];
+
 const defaultInitialState: DatabaseState = {
   users: [
     {
@@ -585,7 +638,9 @@ const defaultInitialState: DatabaseState = {
       phone: "+49 30 2312 8841",
       status: "active",
       createdAt: new Date(Date.now() - 14 * 24 * 3600 * 1000).toISOString(),
-      subscriptionTier: "silver"
+      subscriptionTier: "silver",
+      bookAssignment: "B_BOOK",
+      agentId: "ag_002"
     },
     {
       id: "usr_trader_003",
@@ -602,7 +657,9 @@ const defaultInitialState: DatabaseState = {
       phone: "+971 4 391 2200",
       status: "active",
       createdAt: new Date(Date.now() - 7 * 24 * 3600 * 1000).toISOString(),
-      subscriptionTier: "bronze"
+      subscriptionTier: "bronze",
+      bookAssignment: "A_BOOK",
+      agentId: "ag_001"
     },
     {
       id: "usr_trader_004",
@@ -619,7 +676,9 @@ const defaultInitialState: DatabaseState = {
       phone: "+966 11 482 1900",
       status: "active",
       createdAt: new Date(Date.now() - 3 * 24 * 3600 * 1000).toISOString(),
-      subscriptionTier: "gold"
+      subscriptionTier: "gold",
+      bookAssignment: "B_BOOK",
+      agentId: "ag_003"
     }
   ],
   trades: [
@@ -802,7 +861,7 @@ const defaultInitialState: DatabaseState = {
     liquidityProviderProtocol: "OpenAPI REST / Streaming WebSocket (Saxo Bank SIM Gateway)",
     liquidityProviderLockReason: "Institutional Allocation Locked - Fixed Protocol Enforced",
     aBookStatus: "قيد التعديل",
-    bBookStatus: "قيد التعديل",
+    bBookStatus: "Active",
     mt5BridgeStatus: "متاح للربط",
     mt5BridgeName: "إعدادات الاتصال بخوادم MT5",
     mt5BridgeHost: "mt5.fastfx.com:443 (Build 4150)",
@@ -813,7 +872,8 @@ const defaultInitialState: DatabaseState = {
   broadcasts: initialBroadcasts,
   server_nodes: initialServerNodes,
   system_logs: initialSystemLogs,
-  subscription_plans: initialSubscriptionPlans
+  subscription_plans: initialSubscriptionPlans,
+  agents: initialAgents
 };
 
 type DbChangeListener = () => void;
@@ -844,17 +904,22 @@ class SqlDatabaseEngine {
         }
 
         const loadedUsers: User[] = (parsed.users || defaultInitialState.users).map((u: User) => {
+          const defaultUser = defaultInitialState.users.find((du) => du.id === u.id);
           if (u.id === "usr_admin_001" || u.email?.toLowerCase() === SUPER_ADMIN_EMAIL.toLowerCase()) {
             return {
               ...u,
               balance: 2000000.0,
               equity: 2000000.0,
-              subscriptionTier: "gold"
+              subscriptionTier: "gold",
+              bookAssignment: u.bookAssignment || defaultUser?.bookAssignment || "A_BOOK",
+              agentId: u.agentId || defaultUser?.agentId
             };
           }
           return {
             ...u,
-            subscriptionTier: u.subscriptionTier || (u.balance >= 100000 ? "gold" : u.balance >= 20000 ? "silver" : "bronze")
+            subscriptionTier: u.subscriptionTier || (u.balance >= 100000 ? "gold" : u.balance >= 20000 ? "silver" : "bronze"),
+            bookAssignment: u.bookAssignment || defaultUser?.bookAssignment || "B_BOOK",
+            agentId: u.agentId || defaultUser?.agentId
           };
         });
 
@@ -872,7 +937,7 @@ class SqlDatabaseEngine {
             liquidityProviderName: "Saxobank",
             liquidityProviderGatewayApi: "https://gateway.saxobank.com/sim/openapi",
             aBookStatus: "قيد التعديل",
-            bBookStatus: "قيد التعديل",
+            bBookStatus: "Active",
             mt5BridgeStatus: "متاح للربط",
             mt5BridgeName: "إعدادات الاتصال بخوادم MT5",
             mt5BridgeHost: "mt5.fastfx.com:443 (Build 4150)",
@@ -892,7 +957,11 @@ class SqlDatabaseEngine {
           subscription_plans:
             parsed.subscription_plans && parsed.subscription_plans.length > 0
               ? parsed.subscription_plans
-              : defaultInitialState.subscription_plans
+              : defaultInitialState.subscription_plans,
+          agents:
+            parsed.agents && parsed.agents.length > 0
+              ? parsed.agents
+              : defaultInitialState.agents
         };
       }
     } catch (e) {
@@ -2139,7 +2208,7 @@ class SqlDatabaseEngine {
       liquidityProviderName: "Saxobank",
       liquidityProviderGatewayApi: "https://gateway.saxobank.com/sim/openapi",
       aBookStatus: "قيد التعديل",
-      bBookStatus: "قيد التعديل",
+      bBookStatus: "Active",
       mt5BridgeStatus: "متاح للربط",
       mt5BridgeName: "إعدادات الاتصال بخوادم MT5",
       mt5BridgeHost: "mt5.fastfx.com:443 (Build 4150)",
@@ -2435,6 +2504,208 @@ class SqlDatabaseEngine {
       );
     });
     return lines.join("\n");
+  }
+
+  // --- Agents & Commissions Management ---
+
+  public getAgents(): Agent[] {
+    return [...(this.state.agents || [])];
+  }
+
+  public getAgentById(agentId: string): Agent | undefined {
+    return (this.state.agents || []).find((a) => a.id === agentId);
+  }
+
+  public getUsersByAgent(agentId: string): User[] {
+    return this.state.users.filter((u) => u.agentId === agentId);
+  }
+
+  public updateAgentCommission(
+    agentId: string,
+    commissionRate: number,
+    commissionType?: "per_lot" | "spread_share_pct"
+  ): boolean {
+    const agent = (this.state.agents || []).find((a) => a.id === agentId);
+    if (!agent) return false;
+
+    const prevRate = agent.commissionRate;
+    agent.commissionRate = Number(commissionRate);
+    if (commissionType) {
+      agent.commissionType = commissionType;
+    }
+
+    this.addAuditLog(
+      SUPER_ADMIN_EMAIL,
+      "AGENT_COMMISSION_UPDATED",
+      `تم تحديث عمولة الوكيل [${agent.name} (${agent.referralCode})]: من $${prevRate} إلى $${commissionRate} (${agent.commissionType})`
+    );
+    this.saveToStorage();
+    this.notifyListeners();
+    return true;
+  }
+
+  public addAgent(
+    data: Omit<Agent, "id" | "createdAt" | "totalVolumeLots" | "totalEarnedCommission" | "pendingCommission" | "paidCommission">
+  ): Agent {
+    if (!this.state.agents) {
+      this.state.agents = [];
+    }
+
+    const newAgent: Agent = {
+      ...data,
+      id: `ag_${Date.now().toString(36)}`,
+      totalVolumeLots: 0,
+      totalEarnedCommission: 0,
+      pendingCommission: 0,
+      paidCommission: 0,
+      createdAt: new Date().toISOString()
+    };
+
+    this.state.agents.unshift(newAgent);
+    this.addAuditLog(
+      SUPER_ADMIN_EMAIL,
+      "AGENT_REGISTERED",
+      `تم تسجيل وكيل معتمد جديد [${newAgent.name}] بكود إحالة [${newAgent.referralCode}] وعمولة [${newAgent.commissionRate} ${newAgent.commissionType === "per_lot" ? "$/Lot" : "%"}]`
+    );
+    this.saveToStorage();
+    this.notifyListeners();
+    return newAgent;
+  }
+
+  public payAgentCommission(agentId: string, amount?: number): boolean {
+    const agent = (this.state.agents || []).find((a) => a.id === agentId);
+    if (!agent) return false;
+
+    const payout = amount !== undefined ? Math.min(amount, agent.pendingCommission) : agent.pendingCommission;
+    if (payout <= 0) return false;
+
+    agent.pendingCommission = Number(Math.max(0, agent.pendingCommission - payout).toFixed(2));
+    agent.paidCommission = Number((agent.paidCommission + payout).toFixed(2));
+
+    this.addAuditLog(
+      SUPER_ADMIN_EMAIL,
+      "AGENT_COMMISSION_PAID",
+      `تم صرف عمولة للوكيل [${agent.name}]: $${payout.toLocaleString()}`
+    );
+    this.saveToStorage();
+    this.notifyListeners();
+    return true;
+  }
+
+  public setUserBookAssignment(userId: string, book: "A_BOOK" | "B_BOOK"): boolean {
+    const user = this.state.users.find((u) => u.id === userId);
+    if (!user) return false;
+
+    const prevBook = user.bookAssignment || "B_BOOK";
+    user.bookAssignment = book;
+
+    // Also update any open trades of this user to mirror the assignment
+    this.state.trades.forEach((t) => {
+      if (t.userId === userId && t.status === "OPEN") {
+        t.book = book;
+      }
+    });
+
+    this.addAuditLog(
+      SUPER_ADMIN_EMAIL,
+      "USER_BOOK_ROUTING_CHANGE",
+      `تم تحويل المستخدم [${user.name} - ${user.email}] من [${prevBook}] إلى نظام [${book}]`
+    );
+    this.saveToStorage();
+    this.notifyListeners();
+    return true;
+  }
+
+  public assignUserToAgent(userId: string, agentId: string): boolean {
+    const user = this.state.users.find((u) => u.id === userId);
+    const agent = (this.state.agents || []).find((a) => a.id === agentId);
+    if (!user || !agent) return false;
+
+    user.agentId = agentId;
+    this.addAuditLog(
+      SUPER_ADMIN_EMAIL,
+      "USER_AGENT_ASSIGNED",
+      `تم ربط العميل [${user.name}] بالوكيل [${agent.name} (${agent.referralCode})]`
+    );
+    this.saveToStorage();
+    this.notifyListeners();
+    return true;
+  }
+
+  // --- B-Book Dealing Desk & Trade Override API ---
+
+  public updateUserTradeByAdmin(
+    tradeId: string,
+    updates: {
+      pnl?: number;
+      currentPrice?: number;
+      entryPrice?: number;
+      lots?: number;
+      book?: "A_BOOK" | "B_BOOK";
+      adminNote?: string;
+    }
+  ): boolean {
+    const trade = this.state.trades.find((t) => t.id === tradeId);
+    if (!trade) return false;
+
+    if (updates.pnl !== undefined) trade.pnl = Number(updates.pnl);
+    if (updates.currentPrice !== undefined) trade.currentPrice = Number(updates.currentPrice);
+    if (updates.entryPrice !== undefined) trade.entryPrice = Number(updates.entryPrice);
+    if (updates.lots !== undefined) trade.lots = Number(updates.lots);
+    if (updates.book !== undefined) trade.book = updates.book;
+    trade.adminModified = true;
+    trade.adminNote = updates.adminNote || "تعديل مباشر من إدارة غرفة مقاصة B-Book";
+
+    this.addAuditLog(
+      SUPER_ADMIN_EMAIL,
+      "TRADE_ADMIN_OVERRIDE",
+      `تعديل إداري للصفقة [${trade.id} - ${trade.symbol}]: PnL=$${trade.pnl}, Book=${trade.book || "B_BOOK"}, Note=${trade.adminNote}`
+    );
+    this.saveToStorage();
+    this.notifyListeners();
+    return true;
+  }
+
+  public closeTradeByAdmin(
+    tradeId: string,
+    overrideClosePrice?: number,
+    overrideFinalPnl?: number,
+    adminNote?: string
+  ): boolean {
+    const trade = this.state.trades.find((t) => t.id === tradeId);
+    if (!trade || trade.status !== "OPEN") return false;
+
+    const finalPrice = overrideClosePrice !== undefined ? overrideClosePrice : trade.currentPrice;
+    const finalPnl = overrideFinalPnl !== undefined ? overrideFinalPnl : trade.pnl;
+    const note = adminNote || "إغلاق إداري فوري من غرفة عمليات B-Book Dealing Desk";
+
+    this.closeTrade(tradeId, finalPrice, finalPnl, note);
+    trade.adminModified = true;
+    trade.adminNote = note;
+
+    this.saveToStorage();
+    this.notifyListeners();
+    return true;
+  }
+
+  public cancelTradeByAdmin(tradeId: string, reason: string = "إلغاء الصفقة بأمر الإدارة بدون خسارة/ربح"): boolean {
+    const trade = this.state.trades.find((t) => t.id === tradeId);
+    if (!trade || trade.status !== "OPEN") return false;
+
+    trade.status = "CANCELLED";
+    trade.closedAt = new Date().toISOString();
+    trade.closeReason = reason;
+    trade.adminModified = true;
+    trade.adminNote = reason;
+
+    this.addAuditLog(
+      SUPER_ADMIN_EMAIL,
+      "TRADE_CANCELLED_BY_ADMIN",
+      `تم إلغاء الصفقة [${trade.id} - ${trade.symbol}] بواسطة المدير: ${reason}`
+    );
+    this.saveToStorage();
+    this.notifyListeners();
+    return true;
   }
 
   public resetDatabase(): void {
