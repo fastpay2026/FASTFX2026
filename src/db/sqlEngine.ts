@@ -553,56 +553,7 @@ export const initialSubscriptionPlans: SubscriptionPlan[] = [
   }
 ];
 
-const initialAgents: Agent[] = [
-  {
-    id: "ag_001",
-    name: "كابيتال بارتنرز الشرق الأوسط (Capital Partners ME)",
-    email: "partner.dubai@fastfx-ib.com",
-    phone: "+971 4 332 9901",
-    country: "United Arab Emirates",
-    referralCode: "IB-DUBAI-88",
-    commissionType: "per_lot",
-    commissionRate: 6.5,
-    status: "active",
-    totalVolumeLots: 1420.5,
-    totalEarnedCommission: 9233.25,
-    pendingCommission: 1845.0,
-    paidCommission: 7388.25,
-    createdAt: new Date(Date.now() - 60 * 24 * 3600 * 1000).toISOString()
-  },
-  {
-    id: "ag_002",
-    name: "لندن برايم بارتنرز (London Prime Institutional)",
-    email: "partners@londonprime-ib.co.uk",
-    phone: "+44 20 7946 0882",
-    country: "United Kingdom",
-    referralCode: "IB-LONDON-01",
-    commissionType: "spread_share_pct",
-    commissionRate: 30.0,
-    status: "active",
-    totalVolumeLots: 2850.0,
-    totalEarnedCommission: 17100.0,
-    pendingCommission: 3420.0,
-    paidCommission: 13680.0,
-    createdAt: new Date(Date.now() - 90 * 24 * 3600 * 1000).toISOString()
-  },
-  {
-    id: "ag_003",
-    name: "المجموعة الخليجية للوساطة (Gulf Brokerage Group)",
-    email: "riyadh.ib@gulfcapital.sa",
-    phone: "+966 11 482 7700",
-    country: "Saudi Arabia",
-    referralCode: "IB-GULF-77",
-    commissionType: "per_lot",
-    commissionRate: 8.0,
-    status: "active",
-    totalVolumeLots: 980.0,
-    totalEarnedCommission: 7840.0,
-    pendingCommission: 1560.0,
-    paidCommission: 6280.0,
-    createdAt: new Date(Date.now() - 45 * 24 * 3600 * 1000).toISOString()
-  }
-];
+const initialAgents: Agent[] = [];
 
 const defaultInitialState: DatabaseState = {
   users: [
@@ -639,8 +590,7 @@ const defaultInitialState: DatabaseState = {
       status: "active",
       createdAt: new Date(Date.now() - 14 * 24 * 3600 * 1000).toISOString(),
       subscriptionTier: "silver",
-      bookAssignment: "B_BOOK",
-      agentId: "ag_002"
+      bookAssignment: "B_BOOK"
     },
     {
       id: "usr_trader_003",
@@ -658,8 +608,7 @@ const defaultInitialState: DatabaseState = {
       status: "active",
       createdAt: new Date(Date.now() - 7 * 24 * 3600 * 1000).toISOString(),
       subscriptionTier: "bronze",
-      bookAssignment: "A_BOOK",
-      agentId: "ag_001"
+      bookAssignment: "A_BOOK"
     },
     {
       id: "usr_trader_004",
@@ -677,8 +626,7 @@ const defaultInitialState: DatabaseState = {
       status: "active",
       createdAt: new Date(Date.now() - 3 * 24 * 3600 * 1000).toISOString(),
       subscriptionTier: "gold",
-      bookAssignment: "B_BOOK",
-      agentId: "ag_003"
+      bookAssignment: "B_BOOK"
     }
   ],
   trades: [
@@ -903,8 +851,10 @@ class SqlDatabaseEngine {
           parsed.users = [...(parsed.users || []), defaultInitialState.users[0]];
         }
 
+        const OLD_MOCK_AGENT_IDS = ["ag_001", "ag_002", "ag_003"];
         const loadedUsers: User[] = (parsed.users || defaultInitialState.users).map((u: User) => {
           const defaultUser = defaultInitialState.users.find((du) => du.id === u.id);
+          const sanitizedAgentId = u.agentId && !OLD_MOCK_AGENT_IDS.includes(u.agentId) ? u.agentId : undefined;
           if (u.id === "usr_admin_001" || u.email?.toLowerCase() === SUPER_ADMIN_EMAIL.toLowerCase()) {
             return {
               ...u,
@@ -912,14 +862,14 @@ class SqlDatabaseEngine {
               equity: 2000000.0,
               subscriptionTier: "gold",
               bookAssignment: u.bookAssignment || defaultUser?.bookAssignment || "A_BOOK",
-              agentId: u.agentId || defaultUser?.agentId
+              agentId: sanitizedAgentId
             };
           }
           return {
             ...u,
             subscriptionTier: u.subscriptionTier || (u.balance >= 100000 ? "gold" : u.balance >= 20000 ? "silver" : "bronze"),
             bookAssignment: u.bookAssignment || defaultUser?.bookAssignment || "B_BOOK",
-            agentId: u.agentId || defaultUser?.agentId
+            agentId: sanitizedAgentId
           };
         });
 
@@ -958,10 +908,9 @@ class SqlDatabaseEngine {
             parsed.subscription_plans && parsed.subscription_plans.length > 0
               ? parsed.subscription_plans
               : defaultInitialState.subscription_plans,
-          agents:
-            parsed.agents && parsed.agents.length > 0
-              ? parsed.agents
-              : defaultInitialState.agents
+          agents: Array.isArray(parsed.agents)
+            ? parsed.agents.filter((a: Agent) => !OLD_MOCK_AGENT_IDS.includes(a.id))
+            : []
         };
       }
     } catch (e) {
@@ -2586,6 +2535,101 @@ class SqlDatabaseEngine {
       SUPER_ADMIN_EMAIL,
       "AGENT_COMMISSION_PAID",
       `تم صرف عمولة للوكيل [${agent.name}]: $${payout.toLocaleString()}`
+    );
+    this.saveToStorage();
+    this.notifyListeners();
+    return true;
+  }
+
+  public updateAgent(
+    agentId: string,
+    updates: {
+      name?: string;
+      email?: string;
+      phone?: string;
+      country?: string;
+      referralCode?: string;
+      commissionRate?: number;
+      commissionType?: "per_lot" | "spread_share_pct";
+      status?: "active" | "suspended";
+    }
+  ): boolean {
+    const agent = (this.state.agents || []).find((a) => a.id === agentId);
+    if (!agent) return false;
+
+    if (updates.name !== undefined) agent.name = updates.name.trim();
+    if (updates.email !== undefined) agent.email = updates.email.trim();
+    if (updates.phone !== undefined) agent.phone = updates.phone.trim();
+    if (updates.country !== undefined) agent.country = updates.country.trim();
+    if (updates.referralCode !== undefined) agent.referralCode = updates.referralCode.trim().toUpperCase();
+    if (updates.commissionRate !== undefined) agent.commissionRate = Number(updates.commissionRate);
+    if (updates.commissionType !== undefined) agent.commissionType = updates.commissionType;
+    if (updates.status !== undefined) agent.status = updates.status;
+
+    this.addAuditLog(
+      SUPER_ADMIN_EMAIL,
+      "AGENT_UPDATED",
+      `تم تعديل وتحديث بيانات الوكيل [${agent.name} (${agent.referralCode})] بنجاح`
+    );
+    this.saveToStorage();
+    this.notifyListeners();
+    return true;
+  }
+
+  public toggleAgentStatus(agentId: string): "active" | "suspended" | null {
+    const agent = (this.state.agents || []).find((a) => a.id === agentId);
+    if (!agent) return null;
+
+    const nextStatus = agent.status === "active" ? "suspended" : "active";
+    agent.status = nextStatus;
+
+    this.addAuditLog(
+      SUPER_ADMIN_EMAIL,
+      nextStatus === "suspended" ? "AGENT_ACCOUNT_LOCKED" : "AGENT_ACCOUNT_UNLOCKED",
+      nextStatus === "suspended"
+        ? `تم قفل وتجميد حساب الوكيل [${agent.name} (${agent.referralCode})] من لوحة تحكم المدير`
+        : `تم إلغاء قفل وتنشيط حساب الوكيل [${agent.name} (${agent.referralCode})] من لوحة تحكم المدير`
+    );
+    this.saveToStorage();
+    this.notifyListeners();
+    return nextStatus;
+  }
+
+  public deleteAgent(agentId: string): boolean {
+    if (!this.state.agents) return false;
+    const idx = this.state.agents.findIndex((a) => a.id === agentId);
+    if (idx === -1) return false;
+
+    const agent = this.state.agents[idx];
+    this.state.agents.splice(idx, 1);
+
+    this.state.users.forEach((u) => {
+      if (u.agentId === agentId) {
+        delete u.agentId;
+      }
+    });
+
+    this.addAuditLog(
+      SUPER_ADMIN_EMAIL,
+      "AGENT_DELETED",
+      `تم حذف الوكيل [${agent.name} - ${agent.referralCode}] نهائياً من لوحة التحكم`
+    );
+    this.saveToStorage();
+    this.notifyListeners();
+    return true;
+  }
+
+  public clearAllAgents(): boolean {
+    const count = (this.state.agents || []).length;
+    this.state.agents = [];
+    this.state.users.forEach((u) => {
+      delete u.agentId;
+    });
+
+    this.addAuditLog(
+      SUPER_ADMIN_EMAIL,
+      "ALL_AGENTS_CLEARED",
+      `تم حذف وتفريغ كافة الوكلاء المعتمدين (${count} وكيل) من النظام بواسطة المدير`
     );
     this.saveToStorage();
     this.notifyListeners();
