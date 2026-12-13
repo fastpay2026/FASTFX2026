@@ -813,7 +813,7 @@ const defaultInitialState: DatabaseState = {
     mt5BridgeStatus: "متاح للربط",
     mt5BridgeName: "إعدادات الاتصال بخوادم MT5",
     mt5BridgeHost: "mt5.fastfx.com:443 (Build 4150)",
-    mt5BridgeLockReason: "متاح للربط - يتطلب تحديث نظام A book و B book أولاً"
+    mt5BridgeLockReason: "متاح للربط - Active A Book System First"
   },
   fund_requests: initialFundRequests,
   market_instruments: initialMarketInstruments,
@@ -891,7 +891,7 @@ class SqlDatabaseEngine {
             mt5BridgeStatus: "متاح للربط",
             mt5BridgeName: "إعدادات الاتصال بخوادم MT5",
             mt5BridgeHost: "mt5.fastfx.com:443 (Build 4150)",
-            mt5BridgeLockReason: "متاح للربط - يتطلب تحديث نظام A book و B book أولاً"
+            mt5BridgeLockReason: "متاح للربط - Active A Book System First"
           },
           fund_requests: parsed.fund_requests || defaultInitialState.fund_requests,
           market_instruments: parsed.market_instruments || defaultInitialState.market_instruments,
@@ -2161,7 +2161,7 @@ class SqlDatabaseEngine {
       mt5BridgeStatus: "متاح للربط",
       mt5BridgeName: "إعدادات الاتصال بخوادم MT5",
       mt5BridgeHost: "mt5.fastfx.com:443 (Build 4150)",
-      mt5BridgeLockReason: "متاح للربط - يتطلب تحديث نظام A book و B book أولاً"
+      mt5BridgeLockReason: "متاح للربط - Active A Book System First"
     };
     this.addAuditLog(SUPER_ADMIN_EMAIL, "SETTINGS_UPDATE", JSON.stringify(safeSettings));
     this.saveToStorage();
@@ -2172,15 +2172,15 @@ class SqlDatabaseEngine {
     this.addAuditLog(
       SUPER_ADMIN_EMAIL,
       "MT5_CONNECT_ATTEMPT",
-      "محاولة ربط خوادم MT5: تم الرفض - قم بتحديث نظام A book و B book اولا"
+      "محاولة ربط خوادم MT5: تم الرفض - Active A Book System First"
     );
     this.addSystemLog({
       serverId: "srv_mt5_bridge_01",
       serverName: "MT5-GATEWAY-01",
       level: "WARN",
       component: "MT5-BRIDGE",
-      message: "MT5 Server Bridge connection halted: 'قم بتحديث نظام A book و B book اولا'",
-      metadata: "guard=ACTIVE reason=BOOKS_UPDATING"
+      message: "MT5 Server Bridge connection halted: 'Active A Book System First'",
+      metadata: "guard=ACTIVE reason=ACTIVE_A_BOOK_SYSTEM_FIRST"
     });
     this.saveToStorage();
     this.notifyListeners();

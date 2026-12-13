@@ -254,7 +254,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ lang }) => {
     setShowMt5AlertModal(true);
     setStatusFeedback({
       type: "error",
-      text: "⚠️ قم بتحديث نظام A book و B book اولا"
+      text: "Active A Book System First"
     });
   };
 
@@ -5701,13 +5701,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ lang }) => {
             <h3 className="text-lg font-bold text-white mb-2 font-sans">
               {isAr ? "تنبيه ربط خوادم MT5" : "MT5 Connection Alert"}
             </h3>
-            <div className="p-3.5 rounded-xl bg-amber-500/15 border border-amber-500/40 text-amber-300 font-bold text-base mb-4 font-sans leading-relaxed shadow-sm">
-              قم بتحديث نظام A book و B book اولا
+            <div className="p-3.5 rounded-xl bg-amber-500/15 border border-amber-500/40 text-amber-300 font-bold text-lg mb-4 font-mono tracking-wide shadow-sm flex items-center justify-center gap-2">
+              <AlertTriangle className="w-5 h-5 text-amber-400 shrink-0" />
+              <span>Active A Book System First</span>
             </div>
             <p className="text-xs text-slate-300 mb-6 font-sans leading-relaxed">
               {isAr
-                ? "لا يمكن إتمام الربط مع خوادم MT5 حالياً، لأن نظام A-Book و B-Book قيد التعديل. يجب تحديث نظام التوجيه وإدارة المخاطر أولاً قبل تفعيل خط الربط."
-                : "Cannot complete connection to MT5 servers while A-Book & B-Book systems are under modification. Please update routing systems first."}
+                ? "لا يمكن إتمام الربط مع خوادم MT5 حالياً، لأن نظام A-Book قيد التثبيت (Installing ...). يرجى تفعيل نظام A-Book أولاً."
+                : "Cannot complete connection to MT5 servers while A-Book system is installing. Active A Book System First."}
             </p>
             <button
               type="button"
