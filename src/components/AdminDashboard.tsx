@@ -1531,8 +1531,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ lang }) => {
             >
               <ArrowRightLeft className="w-3.5 h-3.5" />
               <span>{isAr ? "A-Book (STP مباشر)" : "A-Book (STP)"}</span>
-              <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-amber-400/20 text-amber-300 border border-amber-400/40 font-bold">
-                قيد التعديل
+              <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 font-bold flex items-center gap-1">
+                <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse" />
+                Installing ...
               </span>
             </button>
 
@@ -1588,9 +1589,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ lang }) => {
                 <div className="text-sm font-bold text-white font-sans">A-Book (STP Direct)</div>
               </div>
               <div className="flex items-center gap-1.5">
-                <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40 flex items-center gap-1">
-                  <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />
-                  <span>{isAr ? "( قيد التعديل )" : "( Under Modification )"}</span>
+                <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 flex items-center gap-1">
+                  <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse" />
+                  <span>Installing ...</span>
                 </span>
                 {settings.riskMode === "A_BOOK" && (
                   <span className="text-[9px] font-mono font-bold px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-500/40">

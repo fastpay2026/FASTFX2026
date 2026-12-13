@@ -195,7 +195,7 @@ export interface PlatformSettings {
   liquidityProviderGatewayApi: string;
   liquidityProviderProtocol: string;
   liquidityProviderLockReason: string;
-  aBookStatus: "قيد التعديل" | "Updating" | string;
+  aBookStatus: "Installing ..." | "قيد التعديل" | "Updating" | string;
   bBookStatus: "Active" | "قيد التعديل" | "Updating" | string;
   mt5BridgeStatus: "متاح للربط" | "TRIAL" | string;
   mt5BridgeName: string;
