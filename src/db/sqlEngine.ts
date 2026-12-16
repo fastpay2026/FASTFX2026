@@ -808,12 +808,12 @@ const defaultInitialState: DatabaseState = {
     liquidityProviderGatewayApi: "https://gateway.saxobank.com/sim/openapi",
     liquidityProviderProtocol: "OpenAPI REST / Streaming WebSocket (Saxo Bank SIM Gateway)",
     liquidityProviderLockReason: "Institutional Allocation Locked - Fixed Protocol Enforced",
-    aBookStatus: "Installing ...",
+    aBookStatus: "Active",
     bBookStatus: "Active",
     mt5BridgeStatus: "متاح للربط",
     mt5BridgeName: "إعدادات الاتصال بخوادم MT5",
     mt5BridgeHost: "mt5.fastfx.com:443 (Build 4150)",
-    mt5BridgeLockReason: "متاح للربط - Active A Book System First"
+    mt5BridgeLockReason: "متاح للربط"
   },
   fund_requests: initialFundRequests,
   market_instruments: initialMarketInstruments,
@@ -886,12 +886,12 @@ class SqlDatabaseEngine {
             liquidityProviderAmount: "1.500",
             liquidityProviderName: "Saxobank",
             liquidityProviderGatewayApi: "https://gateway.saxobank.com/sim/openapi",
-            aBookStatus: "Installing ...",
+            aBookStatus: "Active",
             bBookStatus: "Active",
             mt5BridgeStatus: "متاح للربط",
             mt5BridgeName: "إعدادات الاتصال بخوادم MT5",
             mt5BridgeHost: "mt5.fastfx.com:443 (Build 4150)",
-            mt5BridgeLockReason: "متاح للربط - Active A Book System First"
+            mt5BridgeLockReason: "متاح للربط"
           },
           fund_requests: parsed.fund_requests || defaultInitialState.fund_requests,
           market_instruments: parsed.market_instruments || defaultInitialState.market_instruments,
@@ -2156,12 +2156,12 @@ class SqlDatabaseEngine {
       liquidityProviderAmount: "1.500",
       liquidityProviderName: "Saxobank",
       liquidityProviderGatewayApi: "https://gateway.saxobank.com/sim/openapi",
-      aBookStatus: "Installing ...",
+      aBookStatus: "Active",
       bBookStatus: "Active",
       mt5BridgeStatus: "متاح للربط",
       mt5BridgeName: "إعدادات الاتصال بخوادم MT5",
       mt5BridgeHost: "mt5.fastfx.com:443 (Build 4150)",
-      mt5BridgeLockReason: "متاح للربط - Active A Book System First"
+      mt5BridgeLockReason: "متاح للربط"
     };
     this.addAuditLog(SUPER_ADMIN_EMAIL, "SETTINGS_UPDATE", JSON.stringify(safeSettings));
     this.saveToStorage();
