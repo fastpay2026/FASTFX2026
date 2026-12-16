@@ -6082,25 +6082,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ lang }) => {
                 <h3 className="text-xl font-black text-white mb-2 font-mono tracking-wider uppercase">
                   Connected
                 </h3>
-                <div className="p-3.5 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 font-bold text-lg mb-4 font-mono tracking-wide shadow-sm flex items-center justify-center gap-2">
+                <div className="p-3.5 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 font-bold text-lg font-mono tracking-wide shadow-sm flex items-center justify-center gap-2">
                   <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
                   <span>Connected</span>
                 </div>
-                <p className="text-xs text-slate-300 mb-6 font-sans leading-relaxed">
-                  {isAr
-                    ? "تم اكتمال تعبئة مستطيل الربط (120 ثانية) بنجاح وتم الاتصال بخوادم MT5."
-                    : "MT5 connection progress completed (120s) and bridge is now Connected."}
-                </p>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowMt5ConnectedAlert(false);
-                    handleMt5ConnectClick();
-                  }}
-                  className="w-full py-2.5 rounded-xl font-bold text-xs bg-slate-800 hover:bg-slate-700 text-white transition-all border border-slate-700 cursor-pointer shadow-md font-sans"
-                >
-                  Try again
-                </button>
               </>
             )}
 
