@@ -247,63 +247,52 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ lang }) => {
   const [isExecutingSql, setIsExecutingSql] = useState<boolean>(false);
   const [statusFeedback, setStatusFeedback] = useState<{ text: string; type: "success" | "error" } | null>(null);
   
-  // MT5 Bridge Connection Simulation States (120s empty rectangle filling -> Connected -> 10s -> system error)
-  type Mt5ConnectState = "IDLE" | "CONNECTING" | "CONNECTED" | "SYSTEM_ERROR";
+  // MT5 Bridge Connection Simulation States (240s empty rectangle filling -> تم الاتصال بنجاح)
+  type Mt5ConnectState = "IDLE" | "CONNECTING" | "CONNECTED";
   const [mt5ConnectState, setMt5ConnectState] = useState<Mt5ConnectState>("IDLE");
   const [mt5Progress, setMt5Progress] = useState<number>(0); // 0 to 100%
-  const [mt5SecondsLeft, setMt5SecondsLeft] = useState<number>(120); // 120s down to 0
-  const [mt5ConnectedSecondsLeft, setMt5ConnectedSecondsLeft] = useState<number>(10); // 10s down to 0
-  const [showMt5ConnectedAlert, setShowMt5ConnectedAlert] = useState<boolean>(false);
-  const [showMt5ErrorAlert, setShowMt5ErrorAlert] = useState<boolean>(false);
-  const [showMt5AlertModal, setShowMt5AlertModal] = useState<boolean>(false);
+  const [mt5SecondsLeft, setMt5SecondsLeft] = useState<number>(240); // 240s down to 0
+  const [showMt5Modal, setShowMt5Modal] = useState<boolean>(false);
 
   const mt5TimerRef = useRef<NodeJS.Timeout | null>(null);
-  const mt5TenSecTimerRef = useRef<NodeJS.Timeout | null>(null);
-  const mt5CountdownRef = useRef<NodeJS.Timeout | null>(null);
 
   useEffect(() => {
     return () => {
       if (mt5TimerRef.current) clearInterval(mt5TimerRef.current);
-      if (mt5TenSecTimerRef.current) clearTimeout(mt5TenSecTimerRef.current);
-      if (mt5CountdownRef.current) clearInterval(mt5CountdownRef.current);
     };
   }, []);
 
   const handleMt5ConnectClick = () => {
-    // Clear any previous running intervals/timeouts
+    // Clear any previous running intervals
     if (mt5TimerRef.current) clearInterval(mt5TimerRef.current);
-    if (mt5TenSecTimerRef.current) clearTimeout(mt5TenSecTimerRef.current);
-    if (mt5CountdownRef.current) clearInterval(mt5CountdownRef.current);
 
     setMt5ConnectState("CONNECTING");
     setMt5Progress(0);
-    setMt5SecondsLeft(120);
-    setMt5ConnectedSecondsLeft(10);
-    setShowMt5ConnectedAlert(false);
-    setShowMt5ErrorAlert(false);
+    setMt5SecondsLeft(240);
+    setShowMt5Modal(true);
 
     setStatusFeedback({
       type: "success",
-      text: isAr ? "جاري ربط خوادم MT5 (المدة: 120 ثانية)..." : "Connecting MT5 servers (120 seconds)..."
+      text: isAr ? "جاري ربط خوادم MT5..." : "Connecting MT5 servers..."
     });
 
     sqlDb.addAuditLog(
       SUPER_ADMIN_EMAIL,
       "MT5_CONNECT_START",
-      "بدء عملية ربط خوادم MT5 - جاري ملء خط الربط (120 ثانية)"
+      "بدء عملية ربط خوادم MT5 - جاري ملء خط الربط"
     );
     sqlDb.addSystemLog({
       serverId: "srv_mt5_bridge_01",
       serverName: "MT5-GATEWAY-01",
       level: "INFO",
       component: "MT5-BRIDGE",
-      message: "MT5 connection initiated: 120-second cluster synchronization started",
-      metadata: "duration=120s status=CONNECTING"
+      message: "MT5 connection initiated: Institutional cluster synchronization started",
+      metadata: "status=CONNECTING"
     });
     setSystemLogs(sqlDb.getSystemLogs());
     setAuditLogs(sqlDb.getAuditLogs());
 
-    const TOTAL_MS = 120000; // 120 seconds
+    const TOTAL_MS = 240000; // 240 seconds = 4 minutes
     const startTime = Date.now();
 
     mt5TimerRef.current = setInterval(() => {
@@ -319,66 +308,27 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ lang }) => {
         setMt5Progress(100);
         setMt5SecondsLeft(0);
         setMt5ConnectState("CONNECTED");
-        setShowMt5ConnectedAlert(true);
+
         setStatusFeedback({
           type: "success",
-          text: "Connected"
+          text: isAr ? "تم الاتصال بنجاح" : "Successfully Connected"
         });
 
         sqlDb.addAuditLog(
           SUPER_ADMIN_EMAIL,
           "MT5_CONNECTED",
-          "تم إتمام الربط بنجاح: Connected"
+          "تم إتمام الربط بنجاح مع خوادم MT5: تم الاتصال بنجاح"
         );
         sqlDb.addSystemLog({
           serverId: "srv_mt5_bridge_01",
           serverName: "MT5-GATEWAY-01",
           level: "INFO",
           component: "MT5-BRIDGE",
-          message: "MT5 Bridge Gateway: Connected",
+          message: "MT5 Bridge Gateway: تم الاتصال بنجاح (Connected)",
           metadata: "status=CONNECTED"
         });
         setSystemLogs(sqlDb.getSystemLogs());
         setAuditLogs(sqlDb.getAuditLogs());
-
-        // Countdown 10s for the Connected state
-        let tenSecondsLeft = 10;
-        setMt5ConnectedSecondsLeft(10);
-        mt5CountdownRef.current = setInterval(() => {
-          tenSecondsLeft -= 1;
-          setMt5ConnectedSecondsLeft(Math.max(0, tenSecondsLeft));
-          if (tenSecondsLeft <= 0 && mt5CountdownRef.current) {
-            clearInterval(mt5CountdownRef.current);
-          }
-        }, 1000);
-
-        // After 10 seconds, transition to "system error"
-        mt5TenSecTimerRef.current = setTimeout(() => {
-          if (mt5CountdownRef.current) clearInterval(mt5CountdownRef.current);
-          setMt5ConnectState("SYSTEM_ERROR");
-          setShowMt5ConnectedAlert(false);
-          setShowMt5ErrorAlert(true);
-          setStatusFeedback({
-            type: "error",
-            text: "system error"
-          });
-
-          sqlDb.addAuditLog(
-            SUPER_ADMIN_EMAIL,
-            "MT5_SYSTEM_ERROR",
-            "انقطاع خط الربط بعد 10 ثوانٍ: system error"
-          );
-          sqlDb.addSystemLog({
-            serverId: "srv_mt5_bridge_01",
-            serverName: "MT5-GATEWAY-01",
-            level: "ERROR",
-            component: "MT5-BRIDGE",
-            message: "MT5 Bridge Gateway socket error: system error",
-            metadata: "code=500 status=system error"
-          });
-          setSystemLogs(sqlDb.getSystemLogs());
-          setAuditLogs(sqlDb.getAuditLogs());
-        }, 10000); // 10 seconds
       }
     }, 100);
   };
@@ -1400,9 +1350,21 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ lang }) => {
                     <h3 className="text-sm font-bold text-white font-sans">
                       {isAr ? "إعدادات الاتصال بخوادم MT5" : "MT5 Server Connection Settings"}
                     </h3>
-                    <span className="text-[10px] font-mono px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-bold border border-emerald-500/40 flex items-center gap-1.5 shadow-sm">
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping" />
-                      <span>{isAr ? "متاح للربط" : "متاح للربط (Available for Connection)"}</span>
+                    <span className={`text-[10px] font-mono px-2.5 py-0.5 rounded-full font-bold border flex items-center gap-1.5 shadow-sm ${
+                      mt5ConnectState === "CONNECTED"
+                        ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/40"
+                        : mt5ConnectState === "CONNECTING"
+                        ? "bg-cyan-500/20 text-cyan-300 border-cyan-500/40"
+                        : "bg-emerald-500/20 text-emerald-300 border-emerald-500/40"
+                    }`}>
+                      <span className={`w-1.5 h-1.5 rounded-full ${mt5ConnectState === "CONNECTED" ? "bg-emerald-400" : "bg-emerald-400 animate-ping"}`} />
+                      <span>
+                        {mt5ConnectState === "CONNECTED"
+                          ? (isAr ? "تم الاتصال بنجاح" : "Connected")
+                          : mt5ConnectState === "CONNECTING"
+                          ? (isAr ? `جاري الربط (${mt5SecondsLeft}s)` : `Connecting (${mt5SecondsLeft}s)`)
+                          : (isAr ? "متاح للربط" : "Available for Connection")}
+                      </span>
                     </span>
                   </div>
                   <p className="text-xs text-slate-400 font-sans mt-0.5">
@@ -1422,36 +1384,35 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ lang }) => {
                   </span>
                 )}
                 {mt5ConnectState === "CONNECTING" && (
-                  <span className="px-2.5 py-1 rounded-lg bg-cyan-500/15 border border-cyan-500/40 text-cyan-300 font-mono text-[11px] font-bold flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setShowMt5Modal(true)}
+                    className="px-2.5 py-1 rounded-lg bg-cyan-500/15 border border-cyan-500/40 text-cyan-300 font-mono text-[11px] font-bold flex items-center gap-1.5 cursor-pointer hover:bg-cyan-500/25 transition-all"
+                  >
                     <Loader2 className="w-3 h-3 text-cyan-400 animate-spin" />
                     <span>{isAr ? `جاري الربط (${mt5SecondsLeft}s)` : `Connecting (${mt5SecondsLeft}s)`}</span>
-                  </span>
+                  </button>
                 )}
                 {mt5ConnectState === "CONNECTED" && (
-                  <span className="px-2.5 py-1 rounded-lg bg-emerald-500/20 border border-emerald-500/50 text-emerald-300 font-mono text-[11px] font-bold flex items-center gap-1.5 shadow-sm shadow-emerald-500/20">
+                  <button
+                    type="button"
+                    onClick={() => setShowMt5Modal(true)}
+                    className="px-2.5 py-1 rounded-lg bg-emerald-500/20 border border-emerald-500/50 text-emerald-300 font-mono text-[11px] font-bold flex items-center gap-1.5 shadow-sm shadow-emerald-500/20 cursor-pointer hover:bg-emerald-500/30 transition-all"
+                  >
                     <CheckCircle2 className="w-3 h-3 text-emerald-400" />
-                    <span>Connected</span>
-                  </span>
-                )}
-                {mt5ConnectState === "SYSTEM_ERROR" && (
-                  <span className="px-2.5 py-1 rounded-lg bg-rose-500/20 border border-rose-500/50 text-rose-300 font-mono text-[11px] font-bold flex items-center gap-1.5 shadow-sm shadow-rose-500/20 animate-pulse">
-                    <AlertTriangle className="w-3 h-3 text-rose-400" />
-                    <span>system error</span>
-                  </span>
+                    <span>{isAr ? "تم الاتصال بنجاح" : "Connected"}</span>
+                  </button>
                 )}
 
                 {/* Primary "ربط" Button */}
                 <button
                   type="button"
                   onClick={handleMt5ConnectClick}
-                  disabled={mt5ConnectState === "CONNECTING"}
                   className={`px-4 py-1.5 rounded-xl font-bold text-xs flex items-center gap-1.5 transition-all cursor-pointer ${
                     mt5ConnectState === "CONNECTING"
-                      ? "bg-slate-800 text-slate-400 border border-slate-700 cursor-not-allowed"
+                      ? "bg-slate-800 text-cyan-300 border border-cyan-500/40 hover:bg-slate-700"
                       : mt5ConnectState === "CONNECTED"
                       ? "bg-emerald-500 text-slate-950 shadow-md shadow-emerald-500/25 hover:bg-emerald-400"
-                      : mt5ConnectState === "SYSTEM_ERROR"
-                      ? "bg-rose-600 hover:bg-rose-500 text-white shadow-md shadow-rose-500/25"
                       : "bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-500 hover:from-emerald-400 hover:to-cyan-400 text-slate-950 shadow-md shadow-emerald-500/25 hover:scale-[1.02] active:scale-[0.98]"
                   }`}
                   title={isAr ? "ربط خوادم MT5" : "Connect MT5 Servers"}
@@ -1459,17 +1420,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ lang }) => {
                   {mt5ConnectState === "CONNECTING" ? (
                     <>
                       <Loader2 className="w-3.5 h-3.5 animate-spin text-cyan-400" />
-                      <span>{isAr ? "جاري الربط..." : "Connecting..."}</span>
+                      <span>{isAr ? `جاري الربط (${mt5SecondsLeft}s)` : `Connecting (${mt5SecondsLeft}s)`}</span>
                     </>
                   ) : mt5ConnectState === "CONNECTED" ? (
                     <>
                       <CheckCircle2 className="w-3.5 h-3.5" />
-                      <span>Connected</span>
-                    </>
-                  ) : mt5ConnectState === "SYSTEM_ERROR" ? (
-                    <>
-                      <Link2 className="w-3.5 h-3.5" />
-                      <span>{isAr ? "إعادة الربط" : "Retry"}</span>
+                      <span>{isAr ? "تم الاتصال بنجاح" : "Connected"}</span>
                     </>
                   ) : (
                     <>
@@ -1508,18 +1464,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ lang }) => {
                   <div className="text-[11px] font-semibold text-slate-400 font-sans flex items-center justify-between">
                     <span>{isAr ? "حالة الربط والتحكم" : "Bridge Status & Access"}</span>
                     <span className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded border ${
-                      mt5ConnectState === "SYSTEM_ERROR"
-                        ? "text-rose-400 bg-rose-500/10 border-rose-500/30"
-                        : mt5ConnectState === "CONNECTED"
+                      mt5ConnectState === "CONNECTED"
                         ? "text-emerald-400 bg-emerald-500/10 border-emerald-500/30"
                         : mt5ConnectState === "CONNECTING"
                         ? "text-cyan-400 bg-cyan-500/10 border-cyan-500/30"
                         : "text-emerald-400 bg-emerald-500/10 border-emerald-500/30"
                     }`}>
-                      {mt5ConnectState === "SYSTEM_ERROR"
-                        ? "system error"
-                        : mt5ConnectState === "CONNECTED"
-                        ? "Connected"
+                      {mt5ConnectState === "CONNECTED"
+                        ? (isAr ? "تم الاتصال بنجاح" : "CONNECTED")
                         : mt5ConnectState === "CONNECTING"
                         ? `CONNECTING (${mt5SecondsLeft}s)`
                         : isAr ? "متاح للربط" : "AVAILABLE"}
@@ -1531,18 +1483,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ lang }) => {
                       disabled
                       readOnly
                       value={
-                        mt5ConnectState === "SYSTEM_ERROR"
-                          ? "system error"
-                          : mt5ConnectState === "CONNECTED"
-                          ? "Connected"
+                        mt5ConnectState === "CONNECTED"
+                          ? (isAr ? "تم الاتصال بنجاح" : "Connected")
                           : mt5ConnectState === "CONNECTING"
                           ? (isAr ? `جاري الربط... (${mt5Progress.toFixed(0)}% - ${mt5SecondsLeft}s)` : `Connecting... (${mt5Progress.toFixed(0)}% - ${mt5SecondsLeft}s)`)
                           : (isAr ? "متاح للربط" : "متاح للربط (Available for Connection)")
                       }
                       className={`w-full bg-slate-950/70 border rounded-lg px-2.5 py-1.5 text-xs font-mono font-bold cursor-default select-all ${
-                        mt5ConnectState === "SYSTEM_ERROR"
-                          ? "border-rose-500/50 text-rose-300"
-                          : mt5ConnectState === "CONNECTED"
+                        mt5ConnectState === "CONNECTED"
                           ? "border-emerald-500/50 text-emerald-300"
                           : mt5ConnectState === "CONNECTING"
                           ? "border-cyan-500/50 text-cyan-300"
@@ -1552,19 +1500,17 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ lang }) => {
                     <button
                       type="button"
                       onClick={handleMt5ConnectClick}
-                      disabled={mt5ConnectState === "CONNECTING"}
-                      className={`px-4 py-1.5 rounded-lg font-bold text-xs flex items-center gap-1.5 shadow-sm transition-all cursor-pointer shrink-0 font-sans whitespace-nowrap ${
-                        mt5ConnectState === "CONNECTING"
-                          ? "bg-slate-800 text-slate-500 cursor-not-allowed"
-                          : mt5ConnectState === "SYSTEM_ERROR"
-                          ? "bg-rose-600 hover:bg-rose-500 text-white"
-                          : "bg-gradient-to-r from-emerald-500 to-cyan-500 hover:from-emerald-400 hover:to-cyan-400 text-slate-950 hover:scale-[1.02] active:scale-[0.98]"
-                      }`}
+                      className="px-4 py-1.5 rounded-lg font-bold text-xs bg-gradient-to-r from-emerald-500 to-cyan-500 hover:from-emerald-400 hover:to-cyan-400 text-slate-950 flex items-center gap-1.5 shadow-sm transition-all cursor-pointer shrink-0 font-sans whitespace-nowrap hover:scale-[1.02] active:scale-[0.98]"
                     >
                       {mt5ConnectState === "CONNECTING" ? (
                         <>
                           <Loader2 className="w-3.5 h-3.5 animate-spin" />
                           <span>{mt5SecondsLeft}s</span>
+                        </>
+                      ) : mt5ConnectState === "CONNECTED" ? (
+                        <>
+                          <CheckCircle2 className="w-3.5 h-3.5 text-slate-950" />
+                          <span>{isAr ? "متصل" : "Connected"}</span>
                         </>
                       ) : (
                         <>
@@ -1576,15 +1522,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ lang }) => {
                   </div>
                 </div>
                 <div className="mt-1.5 text-[10px] flex items-center gap-1 font-mono">
-                  {mt5ConnectState === "SYSTEM_ERROR" ? (
-                    <>
-                      <span className="w-1.5 h-1.5 rounded-full bg-rose-500 inline-block animate-pulse"></span>
-                      <span className="text-rose-400 font-bold">system error - انقطاع الاتصال بعد 10 ثوانٍ</span>
-                    </>
-                  ) : mt5ConnectState === "CONNECTED" ? (
+                  {mt5ConnectState === "CONNECTED" ? (
                     <>
                       <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 inline-block animate-ping"></span>
-                      <span className="text-emerald-400 font-bold">Connected - تم الربط بنجاح مع MT5 Gateway</span>
+                      <span className="text-emerald-400 font-bold">{isAr ? "تم الاتصال بنجاح - تم ربط خوادم MT5 بكفاءة تامة" : "Connected - MT5 Gateway active"}</span>
                     </>
                   ) : mt5ConnectState === "CONNECTING" ? (
                     <>
@@ -1601,22 +1542,21 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ lang }) => {
               </div>
             </div>
 
-            {/* Empty Rectangle That Fills Over 120 Seconds (مستطيل فارغ ويمتلئ خلال 120 ثانية) */}
-            <div className={`mt-4 p-4 rounded-xl border transition-all ${
-              mt5ConnectState === "SYSTEM_ERROR"
-                ? "bg-rose-950/20 border-rose-500/50 shadow-lg shadow-rose-950/30"
-                : mt5ConnectState === "CONNECTED"
-                ? "bg-emerald-950/20 border-emerald-500/50 shadow-lg shadow-emerald-950/30"
-                : mt5ConnectState === "CONNECTING"
-                ? "bg-[#0b1322] border-cyan-500/60 shadow-lg shadow-cyan-950/30"
-                : "bg-slate-900/60 border-slate-800"
-            }`}>
+            {/* Progress Rectangle Card (مستطيل يمتلئ خلال 240 ثانية) */}
+            <div
+              onClick={() => setShowMt5Modal(true)}
+              className={`mt-4 p-4 rounded-xl border transition-all cursor-pointer group ${
+                mt5ConnectState === "CONNECTED"
+                  ? "bg-emerald-950/20 border-emerald-500/50 shadow-lg shadow-emerald-950/30 hover:border-emerald-400"
+                  : mt5ConnectState === "CONNECTING"
+                  ? "bg-[#0b1322] border-cyan-500/60 shadow-lg shadow-cyan-950/30 hover:border-cyan-400"
+                  : "bg-slate-900/60 border-slate-800 hover:border-slate-700"
+              }`}
+            >
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2.5">
                 <div className="flex items-center gap-2">
                   <div className={`w-6 h-6 rounded-lg flex items-center justify-center ${
-                    mt5ConnectState === "SYSTEM_ERROR"
-                      ? "bg-rose-500/20 text-rose-400"
-                      : mt5ConnectState === "CONNECTED"
+                    mt5ConnectState === "CONNECTED"
                       ? "bg-emerald-500/20 text-emerald-400"
                       : mt5ConnectState === "CONNECTING"
                       ? "bg-cyan-500/20 text-cyan-400"
@@ -1626,30 +1566,27 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ lang }) => {
                       <Loader2 className="w-3.5 h-3.5 animate-spin" />
                     ) : mt5ConnectState === "CONNECTED" ? (
                       <CheckCircle2 className="w-3.5 h-3.5" />
-                    ) : mt5ConnectState === "SYSTEM_ERROR" ? (
-                      <AlertTriangle className="w-3.5 h-3.5" />
                     ) : (
                       <Activity className="w-3.5 h-3.5" />
                     )}
                   </div>
                   <div>
-                    <span className="text-xs font-bold text-white font-sans">
+                    <span className="text-xs font-bold text-white font-sans flex items-center gap-1.5">
                       {mt5ConnectState === "CONNECTING"
                         ? (isAr ? "حالة الربط" : "Connection Status")
                         : mt5ConnectState === "CONNECTED"
-                        ? "Connected ✓"
-                        : mt5ConnectState === "SYSTEM_ERROR"
-                        ? "system error ⚠️"
+                        ? (isAr ? "تم الاتصال بنجاح" : "Successfully Connected")
                         : (isAr ? "حالة الربط" : "Connection Status")}
+                      <span className="text-[10px] text-cyan-400 font-normal font-sans opacity-0 group-hover:opacity-100 transition-opacity">
+                        ({isAr ? "اضغط لفتح اللوحة الكاملة" : "click to open panel"})
+                      </span>
                     </span>
                     <p className="text-[10px] text-slate-400 font-sans">
                       {mt5ConnectState === "CONNECTING"
                         ? (isAr ? `جاري المزامنة وتبادل مفاتيح التشفير ومسارات A-Book و B-Book (${mt5SecondsLeft} ثانية متبقية)` : `Synchronizing MT5 cluster: ${mt5SecondsLeft}s remaining`)
                         : mt5ConnectState === "CONNECTED"
-                        ? (isAr ? "تم الربط بنجاح" : "Connected successfully")
-                        : mt5ConnectState === "SYSTEM_ERROR"
-                        ? (isAr ? "انقطاع الاتصال وظهور خطأ في النظام (system error)" : "System error on MT5 bridge connection")
-                        : (isAr ? "اضغط على زر «ربط» لبدء الربط خلال 120 ثانية ثم ظهور Connected" : "Click Connect to initiate connection over 120 seconds")}
+                        ? (isAr ? "تم الربط بنجاح - خوادم MT5 تعمل بكفاءة تامة" : "Connected successfully")
+                        : (isAr ? "اضغط على زر «ربط» لفتح اللوحة الاحترافية وبدء الربط" : "Click Connect to open panel & begin linkage")}
                     </p>
                   </div>
                 </div>
@@ -1661,32 +1598,24 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ lang }) => {
                         {mt5Progress.toFixed(1)}%
                       </span>
                       <span className="text-slate-300 font-bold">
-                        {mt5SecondsLeft}s / 120s
+                        {mt5SecondsLeft}s متبقية
                       </span>
                     </div>
                   )}
                   {mt5ConnectState === "CONNECTED" && (
                     <span className="px-2.5 py-0.5 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/50 font-bold text-xs flex items-center gap-1.5 shadow-sm">
-                      <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
-                      Connected ({mt5ConnectedSecondsLeft}s)
-                    </span>
-                  )}
-                  {mt5ConnectState === "SYSTEM_ERROR" && (
-                    <span className="px-2.5 py-0.5 rounded-lg bg-rose-500/20 text-rose-300 border border-rose-500/50 font-bold text-xs flex items-center gap-1.5 shadow-sm animate-pulse">
-                      <AlertTriangle className="w-3.5 h-3.5 text-rose-400" />
-                      system error
+                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
+                      {isAr ? "تم الاتصال بنجاح" : "Connected"}
                     </span>
                   )}
                 </div>
               </div>
 
-              {/* Empty rectangle that fills over 120 seconds */}
+              {/* Empty rectangle that fills over 240 seconds */}
               <div className="w-full h-9 bg-slate-950/90 rounded-xl border-2 border-slate-700/80 p-1 relative overflow-hidden shadow-inner">
                 <div
                   className={`h-full rounded-lg transition-[width] duration-100 ease-linear relative overflow-hidden ${
-                    mt5ConnectState === "SYSTEM_ERROR"
-                      ? "bg-gradient-to-r from-rose-600 via-rose-500 to-red-600 shadow-md shadow-rose-500/40"
-                      : mt5ConnectState === "CONNECTED"
+                    mt5ConnectState === "CONNECTED"
                       ? "bg-gradient-to-r from-emerald-500 via-teal-400 to-emerald-400 shadow-md shadow-emerald-500/40"
                       : mt5ConnectState === "CONNECTING"
                       ? "bg-gradient-to-r from-cyan-500 via-sky-400 to-emerald-400 shadow-md shadow-cyan-500/40"
@@ -1711,13 +1640,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ lang }) => {
                   {mt5ConnectState === "CONNECTED" && (
                     <span className="text-white text-sm tracking-wider uppercase flex items-center gap-1.5 font-extrabold">
                       <CheckCircle2 className="w-4 h-4 text-white" />
-                      Connected
-                    </span>
-                  )}
-                  {mt5ConnectState === "SYSTEM_ERROR" && (
-                    <span className="text-white text-sm tracking-wider uppercase flex items-center gap-1.5 font-extrabold">
-                      <AlertTriangle className="w-4 h-4 text-white" />
-                      system error
+                      {isAr ? "تم الاتصال بنجاح" : "Connected"}
                     </span>
                   )}
                   {mt5ConnectState === "IDLE" && (
@@ -6056,94 +5979,274 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ lang }) => {
         </div>
       )}
 
-      {/* MT5 Connection Modal Alerts (Connected -> 10s -> system error) */}
-      {(showMt5ConnectedAlert || showMt5ErrorAlert || showMt5AlertModal) && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-in fade-in duration-200">
-          <div className={`relative w-full max-w-md bg-[#0c1322] border-2 rounded-2xl p-6 shadow-2xl text-center overflow-hidden ${
-            showMt5ErrorAlert
-              ? "border-rose-500/60 shadow-rose-950/40"
-              : showMt5ConnectedAlert
-              ? "border-emerald-500/60 shadow-emerald-950/40"
-              : "border-amber-500/50"
-          }`}>
-            <div className={`absolute top-0 inset-x-0 h-1.5 ${
-              showMt5ErrorAlert
-                ? "bg-gradient-to-r from-rose-500 via-red-500 to-rose-500"
-                : showMt5ConnectedAlert
-                ? "bg-gradient-to-r from-emerald-500 via-teal-400 to-emerald-500"
-                : "bg-gradient-to-r from-amber-500 via-rose-500 to-amber-500"
-            }`} />
+      {/* MT5 Institutional Connection Gateway Panel (اللوحة الاحترافية لربط خوادم MT5) */}
+      {showMt5Modal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/85 backdrop-blur-md animate-in fade-in duration-200">
+          <div className="relative w-full max-w-2xl bg-[#090e1a] border-2 border-cyan-500/40 rounded-3xl p-6 sm:p-8 shadow-2xl shadow-cyan-950/60 overflow-hidden text-right" dir={isAr ? "rtl" : "ltr"}>
+            {/* Top ambient glowing bar */}
+            <div className="absolute top-0 inset-x-0 h-1.5 bg-gradient-to-r from-cyan-500 via-emerald-400 to-cyan-500" />
+            <div className="absolute top-0 right-1/4 w-72 h-32 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none" />
 
-            {showMt5ConnectedAlert && (
-              <>
-                <div className="w-16 h-16 rounded-2xl bg-emerald-500/15 border border-emerald-500/40 flex items-center justify-center mx-auto mb-4 text-emerald-400 shadow-inner">
-                  <CheckCircle2 className="w-8 h-8 animate-bounce" />
+            {/* Header */}
+            <div className="flex items-start justify-between gap-4 pb-5 border-b border-slate-800">
+              <div className="flex items-center gap-3.5">
+                <div className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 border ${
+                  mt5ConnectState === "CONNECTED"
+                    ? "bg-emerald-500/15 border-emerald-500/40 text-emerald-400 shadow-lg shadow-emerald-500/20"
+                    : "bg-cyan-500/15 border-cyan-500/40 text-cyan-400 shadow-lg shadow-cyan-500/20"
+                }`}>
+                  {mt5ConnectState === "CONNECTED" ? (
+                    <CheckCircle2 className="w-6 h-6 animate-bounce" />
+                  ) : (
+                    <Server className="w-6 h-6 animate-pulse" />
+                  )}
                 </div>
-                <h3 className="text-xl font-black text-white mb-2 font-mono tracking-wider uppercase">
-                  Connected
-                </h3>
-                <div className="p-3.5 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 font-bold text-lg font-mono tracking-wide shadow-sm flex items-center justify-center gap-2">
-                  <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
-                  <span>Connected</span>
+                <div>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <h3 className="text-base sm:text-lg font-black text-white font-sans">
+                      {isAr ? "بوابة ربط خوادم MetaTrader 5 المؤسسية" : "MT5 Institutional Bridge Terminal"}
+                    </h3>
+                    <span className={`text-[10px] font-mono px-2.5 py-0.5 rounded-full font-bold border flex items-center gap-1.5 shadow-sm ${
+                      mt5ConnectState === "CONNECTED"
+                        ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/40"
+                        : "bg-cyan-500/20 text-cyan-300 border-cyan-500/40"
+                    }`}>
+                      <span className={`w-1.5 h-1.5 rounded-full ${mt5ConnectState === "CONNECTED" ? "bg-emerald-400" : "bg-cyan-400 animate-ping"}`} />
+                      {mt5ConnectState === "CONNECTED"
+                        ? (isAr ? "متصل ومفعل" : "CONNECTED")
+                        : (isAr ? `جاري المزامنة (${mt5SecondsLeft}s)` : `SYNCING (${mt5SecondsLeft}s)`)}
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-400 font-sans mt-0.5">
+                    {isAr
+                      ? "إدارة خط الربط الشبكي المباشر وتمرير السيولة وأوامر السوق عبر MT5 Manager API"
+                      : "Direct network socket bridging and real-time execution flow synchronization"}
+                  </p>
                 </div>
-              </>
+              </div>
+
+              {/* Close Button */}
+              <button
+                type="button"
+                onClick={() => setShowMt5Modal(false)}
+                className="w-8 h-8 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-400 hover:text-white flex items-center justify-center transition-all cursor-pointer border border-slate-700/60 shrink-0"
+              >
+                <XCircle className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Server Spec Overview Strip */}
+            <div className="mt-5 grid grid-cols-2 sm:grid-cols-4 gap-2.5 font-mono text-[11px]">
+              <div className="p-2.5 rounded-xl bg-slate-900/80 border border-slate-800">
+                <span className="text-slate-400 block text-[10px]">{isAr ? "عنوان الخادم" : "Host"}</span>
+                <span className="text-cyan-300 font-bold">mt5.fastfx.com:443</span>
+              </div>
+              <div className="p-2.5 rounded-xl bg-slate-900/80 border border-slate-800">
+                <span className="text-slate-400 block text-[10px]">{isAr ? "البروتوكول" : "Protocol"}</span>
+                <span className="text-slate-200 font-bold">MT5 Gateway v5.0</span>
+              </div>
+              <div className="p-2.5 rounded-xl bg-slate-900/80 border border-slate-800">
+                <span className="text-slate-400 block text-[10px]">{isAr ? "التشفير" : "Security"}</span>
+                <span className="text-emerald-300 font-bold">TLS 1.3 / AES-256</span>
+              </div>
+              <div className="p-2.5 rounded-xl bg-slate-900/80 border border-slate-800">
+                <span className="text-slate-400 block text-[10px]">{isAr ? "مسار التوجيه" : "Routing"}</span>
+                <span className="text-sky-300 font-bold">A-Book & B-Book</span>
+              </div>
+            </div>
+
+            {/* The 240-Second Progress Section */}
+            <div className="mt-6 p-5 sm:p-6 rounded-2xl bg-gradient-to-b from-[#0c1322] to-[#070b14] border border-cyan-500/30 shadow-inner">
+              <div className="flex items-center justify-between gap-3 mb-3 flex-wrap">
+                <div className="flex items-center gap-2.5">
+                  <div className={`w-7 h-7 rounded-lg flex items-center justify-center ${
+                    mt5ConnectState === "CONNECTED"
+                      ? "bg-emerald-500/20 text-emerald-400"
+                      : "bg-cyan-500/20 text-cyan-400"
+                  }`}>
+                    {mt5ConnectState === "CONNECTED" ? (
+                      <CheckCircle2 className="w-4 h-4" />
+                    ) : (
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                    )}
+                  </div>
+                  <div>
+                    <span className="text-xs sm:text-sm font-bold text-white font-sans block">
+                      {mt5ConnectState === "CONNECTED"
+                        ? (isAr ? "اكتمل ملء مستطيل الربط بنجاح:" : "Connection Process Completed:")
+                        : (isAr ? "مستطيل الربط:" : "Connecting Rectangle:")}
+                    </span>
+                    <span className="text-[10px] text-slate-400 font-sans">
+                      {mt5ConnectState === "CONNECTED"
+                        ? (isAr ? "تم الاتصال بنجاح بخوادم MetaTrader 5" : "Fully synchronized and live")
+                        : (isAr ? "جاري تعبئة خط الربط وتوليد قنوات الاتصال المشفرة" : "Filling connection buffer and initializing secure socket")}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="font-mono text-xs flex items-center gap-2">
+                  {mt5ConnectState === "CONNECTING" && (
+                    <>
+                      <span className="px-3 py-1 rounded-lg bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 font-bold text-xs shadow-sm">
+                        {mt5Progress.toFixed(1)}%
+                      </span>
+                      <span className="px-3 py-1 rounded-lg bg-slate-900 border border-slate-700 text-slate-200 font-bold text-xs shadow-sm">
+                        {Math.floor(mt5SecondsLeft / 60)}:{String(mt5SecondsLeft % 60).padStart(2, "0")} ({mt5SecondsLeft}s)
+                      </span>
+                    </>
+                  )}
+                  {mt5ConnectState === "CONNECTED" && (
+                    <span className="px-3.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/50 font-bold text-xs flex items-center gap-2 shadow-sm shadow-emerald-500/20">
+                      <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
+                      <span>100% مكتمل</span>
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              {/* The Empty Rectangle That Fills (المستطيل الفارغ الذي يمتلئ) */}
+              <div className="relative w-full rounded-2xl bg-[#040711] border-2 border-slate-700/80 p-1.5 shadow-2xl overflow-hidden">
+                {/* Visual grid / tick markers in the background representing an empty gauge track */}
+                <div className="absolute inset-x-2 inset-y-1.5 flex justify-between pointer-events-none opacity-20">
+                  <div className="w-px h-full bg-slate-500" />
+                  <div className="w-px h-full bg-slate-500" />
+                  <div className="w-px h-full bg-slate-500" />
+                  <div className="w-px h-full bg-slate-500" />
+                  <div className="w-px h-full bg-slate-500" />
+                </div>
+
+                {/* The progressive filling bar inside the rectangle */}
+                <div className="w-full h-14 bg-slate-950/90 rounded-xl relative overflow-hidden">
+                  <div
+                    className={`h-full rounded-xl transition-[width] duration-150 ease-linear relative overflow-hidden ${
+                      mt5ConnectState === "CONNECTED"
+                        ? "bg-gradient-to-r from-emerald-600 via-teal-500 to-emerald-400 shadow-xl shadow-emerald-500/50"
+                        : "bg-gradient-to-r from-cyan-600 via-sky-500 to-emerald-400 shadow-xl shadow-cyan-500/50"
+                    }`}
+                    style={{ width: `${mt5ConnectState === "IDLE" ? 0 : mt5Progress}%` }}
+                  >
+                    {mt5ConnectState === "CONNECTING" && (
+                      <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/30 to-transparent -translate-x-full animate-[shimmer_1.5s_infinite]" />
+                    )}
+                  </div>
+
+                  {/* Centered live label inside the rectangle */}
+                  <div className="absolute inset-0 flex items-center justify-center font-mono text-xs sm:text-sm font-black pointer-events-none drop-shadow-lg px-4 text-center">
+                    {mt5ConnectState === "CONNECTING" && (
+                      <span className="text-white flex items-center gap-2.5">
+                        <Loader2 className="w-4 h-4 animate-spin text-cyan-300" />
+                        <span>{mt5Progress.toFixed(0)}%</span>
+                        <span className="opacity-60">|</span>
+                        <span>{mt5SecondsLeft} ثانية متبقية</span>
+                      </span>
+                    )}
+                    {mt5ConnectState === "CONNECTED" && (
+                      <span className="text-white text-sm sm:text-base tracking-wide flex items-center gap-2.5 font-black">
+                        <CheckCircle2 className="w-5 h-5 text-emerald-300 shrink-0" />
+                        <span>تم الاتصال بنجاح</span>
+                      </span>
+                    )}
+                    {mt5ConnectState === "IDLE" && (
+                      <span className="text-slate-500 text-xs font-sans font-normal">
+                        {isAr ? "مستطيل الربط فارغ (0%) - اضغط على زر ربط للبدء" : "Empty Rectangle (0%) - Click Connect to begin"}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {/* Progress Milestones Checklist */}
+              <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] font-sans">
+                <div className={`p-2.5 rounded-xl border flex items-center gap-2.5 transition-colors ${
+                  mt5Progress >= 25 ? "bg-emerald-950/25 border-emerald-500/40 text-emerald-300 font-semibold" : "bg-slate-900/40 border-slate-800 text-slate-500"
+                }`}>
+                  <CheckCircle2 className={`w-4 h-4 shrink-0 ${mt5Progress >= 25 ? "text-emerald-400" : "text-slate-600"}`} />
+                  <span>{isAr ? "1. تهيئة المقبس الآمن ومصافحة خوادم MT5" : "1. Socket Init & Gateway Handshake"}</span>
+                </div>
+                <div className={`p-2.5 rounded-xl border flex items-center gap-2.5 transition-colors ${
+                  mt5Progress >= 50 ? "bg-emerald-950/25 border-emerald-500/40 text-emerald-300 font-semibold" : "bg-slate-900/40 border-slate-800 text-slate-500"
+                }`}>
+                  <CheckCircle2 className={`w-4 h-4 shrink-0 ${mt5Progress >= 50 ? "text-emerald-400" : "text-slate-600"}`} />
+                  <span>{isAr ? "2. فحص وتوثيق تشفير TLS 1.3 وتراخيص الموزع" : "2. TLS 1.3 & License Authorization"}</span>
+                </div>
+                <div className={`p-2.5 rounded-xl border flex items-center gap-2.5 transition-colors ${
+                  mt5Progress >= 75 ? "bg-emerald-950/25 border-emerald-500/40 text-emerald-300 font-semibold" : "bg-slate-900/40 border-slate-800 text-slate-500"
+                }`}>
+                  <CheckCircle2 className={`w-4 h-4 shrink-0 ${mt5Progress >= 75 ? "text-emerald-400" : "text-slate-600"}`} />
+                  <span>{isAr ? "3. مزامنة وتثبيت مسارات A-Book و B-Book" : "3. Routing Tables & Book Assignment"}</span>
+                </div>
+                <div className={`p-2.5 rounded-xl border flex items-center gap-2.5 transition-colors ${
+                  mt5Progress >= 100 ? "bg-emerald-950/25 border-emerald-500/40 text-emerald-300 font-semibold" : "bg-slate-900/40 border-slate-800 text-slate-500"
+                }`}>
+                  <CheckCircle2 className={`w-4 h-4 shrink-0 ${mt5Progress >= 100 ? "text-emerald-400" : "text-slate-600"}`} />
+                  <span>{isAr ? "4. تفعيل خط التمرير الحي وتغذية أسعار السوق" : "4. Live Order Execution Feeds Active"}</span>
+                </div>
+              </div>
+            </div>
+
+            {/* علامة تم الاتصال بنجاح (Prominent Success Mark when completed) */}
+            {mt5ConnectState === "CONNECTED" && (
+              <div className="mt-5 p-5 rounded-2xl bg-emerald-500/15 border-2 border-emerald-500/50 flex flex-col sm:flex-row items-center gap-4 text-center sm:text-right shadow-2xl shadow-emerald-500/20 animate-in zoom-in-95 duration-200">
+                <div className="w-16 h-16 rounded-2xl bg-emerald-500/25 border-2 border-emerald-400/60 flex items-center justify-center text-emerald-400 shadow-lg shadow-emerald-500/30 shrink-0">
+                  <CheckCircle2 className="w-10 h-10 animate-bounce" />
+                </div>
+                <div className="flex-1">
+                  <div className="flex items-center justify-center sm:justify-start gap-2.5 flex-wrap">
+                    <h4 className="text-lg font-black text-white font-sans flex items-center gap-2">
+                      <span>{isAr ? "علامة: تم الاتصال بنجاح" : "Status: Successfully Connected"}</span>
+                    </h4>
+                    <span className="text-[11px] font-mono px-3 py-0.5 rounded-full bg-emerald-500/30 text-emerald-300 border border-emerald-400/50 font-bold flex items-center gap-1.5 shadow-sm">
+                      <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
+                      MT5 ONLINE
+                    </span>
+                  </div>
+                  <p className="text-xs text-emerald-200/95 font-sans mt-1 leading-relaxed">
+                    {isAr
+                      ? "تم اكتمال تعبئة مستطيل الربط بنجاح، وتم تفعيل الاتصال المباشر بخوادم MT5 وتمرير أوامر التداول."
+                      : "MT5 Server Bridge is now fully linked and authorized for live client order flow after the verification process."}
+                  </p>
+                </div>
+              </div>
             )}
 
-            {showMt5ErrorAlert && (
-              <>
-                <div className="w-16 h-16 rounded-2xl bg-rose-500/15 border border-rose-500/40 flex items-center justify-center mx-auto mb-4 text-rose-400 shadow-inner">
-                  <AlertTriangle className="w-8 h-8 animate-pulse" />
-                </div>
-                <h3 className="text-xl font-black text-white mb-2 font-mono tracking-wider uppercase">
-                  system error
-                </h3>
-                <div className="p-3.5 rounded-xl bg-rose-500/15 border border-rose-500/40 text-rose-300 font-bold text-lg mb-6 font-mono tracking-wide shadow-sm flex items-center justify-center gap-2">
-                  <AlertTriangle className="w-5 h-5 text-rose-400 shrink-0" />
-                  <span>system error</span>
-                </div>
-                <div className="flex items-center gap-3">
+            {/* Footer Actions */}
+            <div className="mt-6 pt-4 border-t border-slate-800 flex items-center justify-between gap-3 flex-wrap">
+              <div className="text-xs text-slate-400 font-sans">
+                {mt5ConnectState === "CONNECTING"
+                  ? (isAr ? `العملية جارية (${mt5SecondsLeft} ثانية متبقية)` : `In progress (${mt5SecondsLeft}s remaining)`)
+                  : (isAr ? "خط الربط جاهز ونشط بنسبة 100%" : "Bridge fully operational")}
+              </div>
+              <div className="flex items-center gap-2.5">
+                {mt5ConnectState === "CONNECTED" ? (
+                  <>
+                    <button
+                      type="button"
+                      onClick={handleMt5ConnectClick}
+                      className="px-4 py-2 rounded-xl font-bold text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 transition-all cursor-pointer font-sans flex items-center gap-1.5"
+                    >
+                      <RotateCcw className="w-3.5 h-3.5" />
+                      <span>{isAr ? "إعادة الربط" : "Reconnect"}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setShowMt5Modal(false)}
+                      className="px-6 py-2.5 rounded-xl font-black text-xs bg-emerald-500 hover:bg-emerald-400 text-slate-950 flex items-center gap-2 shadow-lg shadow-emerald-500/30 transition-all cursor-pointer font-sans"
+                    >
+                      <CheckCircle2 className="w-4 h-4" />
+                      <span>{isAr ? "تم الاتصال بنجاح (إغلاق)" : "Connected (Close)"}</span>
+                    </button>
+                  </>
+                ) : (
                   <button
                     type="button"
-                    onClick={() => {
-                      setShowMt5ErrorAlert(false);
-                      handleMt5ConnectClick();
-                    }}
-                    className="flex-1 py-2.5 rounded-xl font-bold text-xs bg-rose-600 hover:bg-rose-500 text-white transition-all shadow-md cursor-pointer"
+                    onClick={() => setShowMt5Modal(false)}
+                    className="px-5 py-2 rounded-xl font-bold text-xs bg-slate-800 hover:bg-slate-700 text-white border border-slate-700 transition-all cursor-pointer font-sans"
                   >
-                    {isAr ? "إعادة الربط (120 ثانية)" : "Retry Connect"}
+                    {isAr ? "تصغير ومتابعة" : "Minimize"}
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => setShowMt5ErrorAlert(false)}
-                    className="flex-1 py-2.5 rounded-xl font-bold text-xs bg-slate-800 hover:bg-slate-700 text-white transition-all border border-slate-700 cursor-pointer"
-                  >
-                    {isAr ? "إغلاق التنبيه" : "Close"}
-                  </button>
-                </div>
-              </>
-            )}
-
-            {showMt5AlertModal && !showMt5ConnectedAlert && !showMt5ErrorAlert && (
-              <>
-                <div className="w-16 h-16 rounded-2xl bg-amber-500/15 border border-amber-500/40 flex items-center justify-center mx-auto mb-4 text-amber-400 shadow-inner">
-                  <AlertTriangle className="w-8 h-8" />
-                </div>
-                <h3 className="text-lg font-bold text-white mb-2 font-sans">
-                  {isAr ? "تنبيه ربط خوادم MT5" : "MT5 Connection Alert"}
-                </h3>
-                <div className="p-3.5 rounded-xl bg-amber-500/15 border border-amber-500/40 text-amber-300 font-bold text-lg mb-4 font-mono tracking-wide shadow-sm flex items-center justify-center gap-2">
-                  <AlertTriangle className="w-5 h-5 text-amber-400 shrink-0" />
-                  <span>Active A Book System First</span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setShowMt5AlertModal(false)}
-                  className="w-full py-2.5 rounded-xl font-bold text-xs bg-slate-800 hover:bg-slate-700 text-white transition-all border border-slate-700 cursor-pointer shadow-md"
-                >
-                  {isAr ? "حسناً، فهمت" : "Got it"}
-                </button>
-              </>
-            )}
+                )}
+              </div>
+            </div>
           </div>
         </div>
       )}
