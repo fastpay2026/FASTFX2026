@@ -201,6 +201,7 @@ export interface PlatformSettings {
   mt5BridgeName: string;
   mt5BridgeHost: string;
   mt5BridgeLockReason: string;
+  sslTlsServerStatus?: "Pending" | "Active" | string;
 }
 
 export interface MarketPair {

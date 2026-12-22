@@ -247,12 +247,18 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ lang }) => {
   const [isExecutingSql, setIsExecutingSql] = useState<boolean>(false);
   const [statusFeedback, setStatusFeedback] = useState<{ text: string; type: "success" | "error" } | null>(null);
   
-  // MT5 Bridge Connection Simulation States (240s empty rectangle filling -> تم الاتصال بنجاح)
+  // MT5 Bridge Connection & SSL Server Check States
   type Mt5ConnectState = "IDLE" | "CONNECTING" | "CONNECTED";
   const [mt5ConnectState, setMt5ConnectState] = useState<Mt5ConnectState>("IDLE");
   const [mt5Progress, setMt5Progress] = useState<number>(0); // 0 to 100%
   const [mt5SecondsLeft, setMt5SecondsLeft] = useState<number>(240); // 240s down to 0
   const [showMt5Modal, setShowMt5Modal] = useState<boolean>(false);
+  
+  // SSL Server check & disabled state for the "ربط" button
+  const [isMt5ConnectDisabled, setIsMt5ConnectDisabled] = useState<boolean>(() => {
+    return localStorage.getItem("mt5_connect_button_disabled") === "true";
+  });
+  const [showSslAlertModal, setShowSslAlertModal] = useState<boolean>(false);
 
   const mt5TimerRef = useRef<NodeJS.Timeout | null>(null);
 
@@ -263,34 +269,54 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ lang }) => {
   }, []);
 
   const handleMt5ConnectClick = () => {
-    // Clear any previous running intervals
-    if (mt5TimerRef.current) clearInterval(mt5TimerRef.current);
-
-    setMt5ConnectState("CONNECTING");
-    setMt5Progress(0);
-    setMt5SecondsLeft(240);
-    setShowMt5Modal(true);
+    // When clicking "ربط", show alert "Please Active SSL Sever First", close alert, and disable the connect button
+    setShowSslAlertModal(true);
+    setIsMt5ConnectDisabled(true);
+    localStorage.setItem("mt5_connect_button_disabled", "true");
 
     setStatusFeedback({
-      type: "success",
-      text: isAr ? "جاري ربط خوادم MT5..." : "Connecting MT5 servers..."
+      type: "error",
+      text: "Please Active SSL Sever First"
     });
 
     sqlDb.addAuditLog(
       SUPER_ADMIN_EMAIL,
-      "MT5_CONNECT_START",
-      "بدء عملية ربط خوادم MT5 - جاري ملء خط الربط"
+      "MT5_CONNECT_BLOCKED",
+      "محاولة ربط خوادم MT5: Please Active SSL Sever First - تم تعطيل زر الربط"
     );
     sqlDb.addSystemLog({
       serverId: "srv_mt5_bridge_01",
       serverName: "MT5-GATEWAY-01",
-      level: "INFO",
+      level: "WARN",
       component: "MT5-BRIDGE",
-      message: "MT5 connection initiated: Institutional cluster synchronization started",
-      metadata: "status=CONNECTING"
+      message: "Connection blocked: Please Active SSL Sever First. Connect button disabled.",
+      metadata: "ssl_status=INACTIVE action=DISABLED"
     });
     setSystemLogs(sqlDb.getSystemLogs());
     setAuditLogs(sqlDb.getAuditLogs());
+  };
+
+  const handleCloseSslAlert = () => {
+    setShowSslAlertModal(false);
+    setIsMt5ConnectDisabled(true);
+    localStorage.setItem("mt5_connect_button_disabled", "true");
+  };
+
+  const handleResetMt5ConnectButton = () => {
+    setIsMt5ConnectDisabled(false);
+    localStorage.removeItem("mt5_connect_button_disabled");
+    setStatusFeedback({
+      type: "success",
+      text: isAr ? "تم إعادة تفعيل زر الربط بنجاح" : "Connect button re-enabled successfully"
+    });
+  };
+
+  const startMt5ProgressSimulation = () => {
+    if (mt5TimerRef.current) clearInterval(mt5TimerRef.current);
+    setMt5ConnectState("CONNECTING");
+    setMt5Progress(0);
+    setMt5SecondsLeft(240);
+    setShowMt5Modal(true);
 
     const TOTAL_MS = 240000; // 240 seconds = 4 minutes
     const startTime = Date.now();
@@ -1351,15 +1377,19 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ lang }) => {
                       {isAr ? "إعدادات الاتصال بخوادم MT5" : "MT5 Server Connection Settings"}
                     </h3>
                     <span className={`text-[10px] font-mono px-2.5 py-0.5 rounded-full font-bold border flex items-center gap-1.5 shadow-sm ${
-                      mt5ConnectState === "CONNECTED"
+                      isMt5ConnectDisabled
+                        ? "bg-amber-500/20 text-amber-300 border-amber-500/40"
+                        : mt5ConnectState === "CONNECTED"
                         ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/40"
                         : mt5ConnectState === "CONNECTING"
                         ? "bg-cyan-500/20 text-cyan-300 border-cyan-500/40"
                         : "bg-emerald-500/20 text-emerald-300 border-emerald-500/40"
                     }`}>
-                      <span className={`w-1.5 h-1.5 rounded-full ${mt5ConnectState === "CONNECTED" ? "bg-emerald-400" : "bg-emerald-400 animate-ping"}`} />
+                      <span className={`w-1.5 h-1.5 rounded-full ${isMt5ConnectDisabled ? "bg-amber-400" : mt5ConnectState === "CONNECTED" ? "bg-emerald-400" : "bg-emerald-400 animate-ping"}`} />
                       <span>
-                        {mt5ConnectState === "CONNECTED"
+                        {isMt5ConnectDisabled
+                          ? (isAr ? "معطّل (SSL Required)" : "Disabled (SSL Required)")
+                          : mt5ConnectState === "CONNECTED"
                           ? (isAr ? "تم الاتصال بنجاح" : "Connected")
                           : mt5ConnectState === "CONNECTING"
                           ? (isAr ? `جاري الربط (${mt5SecondsLeft}s)` : `Connecting (${mt5SecondsLeft}s)`)
@@ -1377,13 +1407,17 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ lang }) => {
 
               {/* Status & Connect Action Button */}
               <div className="flex items-center gap-2.5">
-                {mt5ConnectState === "IDLE" && (
+                {isMt5ConnectDisabled ? (
+                  <span className="px-2.5 py-1 rounded-lg bg-amber-500/15 border border-amber-500/40 text-amber-300 font-mono text-[11px] font-bold flex items-center gap-1.5">
+                    <Lock className="w-3 h-3 text-amber-400" />
+                    <span>{isAr ? "الربط معطّل" : "Disabled"}</span>
+                  </span>
+                ) : mt5ConnectState === "IDLE" ? (
                   <span className="px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 font-mono text-[11px] font-bold flex items-center gap-1.5">
                     <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
                     <span>{isAr ? "متاح للربط" : "Available"}</span>
                   </span>
-                )}
-                {mt5ConnectState === "CONNECTING" && (
+                ) : mt5ConnectState === "CONNECTING" ? (
                   <button
                     type="button"
                     onClick={() => setShowMt5Modal(true)}
@@ -1392,8 +1426,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ lang }) => {
                     <Loader2 className="w-3 h-3 text-cyan-400 animate-spin" />
                     <span>{isAr ? `جاري الربط (${mt5SecondsLeft}s)` : `Connecting (${mt5SecondsLeft}s)`}</span>
                   </button>
-                )}
-                {mt5ConnectState === "CONNECTED" && (
+                ) : (
                   <button
                     type="button"
                     onClick={() => setShowMt5Modal(true)}
@@ -1408,16 +1441,28 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ lang }) => {
                 <button
                   type="button"
                   onClick={handleMt5ConnectClick}
-                  className={`px-4 py-1.5 rounded-xl font-bold text-xs flex items-center gap-1.5 transition-all cursor-pointer ${
-                    mt5ConnectState === "CONNECTING"
-                      ? "bg-slate-800 text-cyan-300 border border-cyan-500/40 hover:bg-slate-700"
+                  disabled={isMt5ConnectDisabled}
+                  className={`px-4 py-1.5 rounded-xl font-bold text-xs flex items-center gap-1.5 transition-all ${
+                    isMt5ConnectDisabled
+                      ? "bg-slate-800/80 text-slate-500 border border-slate-700/80 cursor-not-allowed opacity-60 shadow-none pointer-events-auto"
+                      : mt5ConnectState === "CONNECTING"
+                      ? "bg-slate-800 text-cyan-300 border border-cyan-500/40 hover:bg-slate-700 cursor-pointer"
                       : mt5ConnectState === "CONNECTED"
-                      ? "bg-emerald-500 text-slate-950 shadow-md shadow-emerald-500/25 hover:bg-emerald-400"
-                      : "bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-500 hover:from-emerald-400 hover:to-cyan-400 text-slate-950 shadow-md shadow-emerald-500/25 hover:scale-[1.02] active:scale-[0.98]"
+                      ? "bg-emerald-500 text-slate-950 shadow-md shadow-emerald-500/25 hover:bg-emerald-400 cursor-pointer"
+                      : "bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-500 hover:from-emerald-400 hover:to-cyan-400 text-slate-950 shadow-md shadow-emerald-500/25 hover:scale-[1.02] active:scale-[0.98] cursor-pointer"
                   }`}
-                  title={isAr ? "ربط خوادم MT5" : "Connect MT5 Servers"}
+                  title={
+                    isMt5ConnectDisabled
+                      ? "Please Active SSL Sever First (زر الربط معطّل)"
+                      : (isAr ? "ربط خوادم MT5" : "Connect MT5 Servers")
+                  }
                 >
-                  {mt5ConnectState === "CONNECTING" ? (
+                  {isMt5ConnectDisabled ? (
+                    <>
+                      <Lock className="w-3.5 h-3.5 text-amber-400" />
+                      <span>{isAr ? "ربط (معطّل)" : "Connect (Disabled)"}</span>
+                    </>
+                  ) : mt5ConnectState === "CONNECTING" ? (
                     <>
                       <Loader2 className="w-3.5 h-3.5 animate-spin text-cyan-400" />
                       <span>{isAr ? `جاري الربط (${mt5SecondsLeft}s)` : `Connecting (${mt5SecondsLeft}s)`}</span>
@@ -1438,24 +1483,62 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ lang }) => {
             </div>
 
             {/* Bridge Field Details */}
-            <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div className="bg-[#0f1422] border border-slate-800 rounded-xl p-3">
-                <div className="text-[11px] font-semibold text-slate-400 font-sans flex items-center justify-between">
-                  <span>{isAr ? "عنوان خادم MT5 الرئيسي" : "MT5 Server Host"}</span>
-                  <span className="text-[10px] font-mono text-cyan-400 font-bold">PORT 443</span>
-                </div>
-                <div className="mt-1.5">
-                  <input
-                    type="text"
-                    disabled
-                    readOnly
-                    value="mt5.fastfx.com:443 (Build 4150)"
-                    className="w-full bg-slate-950/70 border border-slate-700/60 rounded-lg px-2.5 py-1.5 text-xs text-cyan-300 font-mono font-bold cursor-not-allowed select-all"
-                  />
+            <div className="mt-4 grid grid-cols-1 md:grid-cols-3 gap-3">
+              {/* 1. MT5 Server Host */}
+              <div className="bg-[#0f1422] border border-slate-800 rounded-xl p-3 flex flex-col justify-between">
+                <div>
+                  <div className="text-[11px] font-semibold text-slate-400 font-sans flex items-center justify-between">
+                    <span>{isAr ? "عنوان خادم MT5 الرئيسي" : "MT5 Server Host"}</span>
+                    <span className="text-[10px] font-mono text-cyan-400 font-bold">PORT 443</span>
+                  </div>
+                  <div className="mt-1.5">
+                    <input
+                      type="text"
+                      disabled
+                      readOnly
+                      value="mt5.fastfx.com:443 (Build 4150)"
+                      className="w-full bg-slate-950/70 border border-slate-700/60 rounded-lg px-2.5 py-1.5 text-xs text-cyan-300 font-mono font-bold cursor-not-allowed select-all"
+                    />
+                  </div>
                 </div>
                 <div className="mt-1.5 text-[10px] text-slate-400 flex items-center gap-1 font-mono">
                   <Radio className="w-3 h-3 text-cyan-400 shrink-0" />
                   <span>Protocol: MT5 Manager API Gateway v5.0</span>
+                </div>
+              </div>
+
+              {/* 2. SSL/TLS Sever Field (Requested by User) */}
+              <div className="bg-[#0f1422] border border-amber-500/40 rounded-xl p-3 flex flex-col justify-between relative group shadow-sm shadow-amber-950/20">
+                <div>
+                  <div className="text-[11px] font-semibold text-slate-300 font-sans flex items-center justify-between">
+                    <span className="flex items-center gap-1.5 font-bold text-white">
+                      <Lock className="w-3.5 h-3.5 text-amber-400" />
+                      <span>SSL/TLS Sever</span>
+                    </span>
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-amber-500/20 border border-amber-500/40 text-amber-300 flex items-center gap-1 shadow-sm">
+                      <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />
+                      <span>Pending</span>
+                    </span>
+                  </div>
+                  <div className="mt-1.5">
+                    <input
+                      type="text"
+                      disabled
+                      readOnly
+                      value="Pending"
+                      className="w-full bg-slate-950/80 border-2 border-amber-500/40 text-amber-300 font-mono text-xs font-black px-2.5 py-1.5 rounded-lg cursor-not-allowed text-center select-all shadow-inner tracking-wider"
+                      title="SSL/TLS Sever: Pending Authorization"
+                    />
+                  </div>
+                </div>
+                <div className="mt-1.5 text-[10px] text-amber-400/90 flex items-center justify-between font-mono">
+                  <span className="flex items-center gap-1">
+                    <ShieldAlert className="w-3 h-3 text-amber-400 shrink-0" />
+                    <span>Status: Pending</span>
+                  </span>
+                  <span className="text-[10px] font-sans text-slate-400">
+                    {isAr ? "قيد الانتظار" : "Awaiting Authorization"}
+                  </span>
                 </div>
               </div>
 
@@ -1464,13 +1547,17 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ lang }) => {
                   <div className="text-[11px] font-semibold text-slate-400 font-sans flex items-center justify-between">
                     <span>{isAr ? "حالة الربط والتحكم" : "Bridge Status & Access"}</span>
                     <span className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded border ${
-                      mt5ConnectState === "CONNECTED"
+                      isMt5ConnectDisabled
+                        ? "text-amber-400 bg-amber-500/10 border-amber-500/30"
+                        : mt5ConnectState === "CONNECTED"
                         ? "text-emerald-400 bg-emerald-500/10 border-emerald-500/30"
                         : mt5ConnectState === "CONNECTING"
                         ? "text-cyan-400 bg-cyan-500/10 border-cyan-500/30"
                         : "text-emerald-400 bg-emerald-500/10 border-emerald-500/30"
                     }`}>
-                      {mt5ConnectState === "CONNECTED"
+                      {isMt5ConnectDisabled
+                        ? (isAr ? "معطّل (SSL Required)" : "DISABLED")
+                        : mt5ConnectState === "CONNECTED"
                         ? (isAr ? "تم الاتصال بنجاح" : "CONNECTED")
                         : mt5ConnectState === "CONNECTING"
                         ? `CONNECTING (${mt5SecondsLeft}s)`
@@ -1483,14 +1570,18 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ lang }) => {
                       disabled
                       readOnly
                       value={
-                        mt5ConnectState === "CONNECTED"
+                        isMt5ConnectDisabled
+                          ? "Please Active SSL Sever First"
+                          : mt5ConnectState === "CONNECTED"
                           ? (isAr ? "تم الاتصال بنجاح" : "Connected")
                           : mt5ConnectState === "CONNECTING"
                           ? (isAr ? `جاري الربط... (${mt5Progress.toFixed(0)}% - ${mt5SecondsLeft}s)` : `Connecting... (${mt5Progress.toFixed(0)}% - ${mt5SecondsLeft}s)`)
                           : (isAr ? "متاح للربط" : "متاح للربط (Available for Connection)")
                       }
                       className={`w-full bg-slate-950/70 border rounded-lg px-2.5 py-1.5 text-xs font-mono font-bold cursor-default select-all ${
-                        mt5ConnectState === "CONNECTED"
+                        isMt5ConnectDisabled
+                          ? "border-amber-500/50 text-amber-300"
+                          : mt5ConnectState === "CONNECTED"
                           ? "border-emerald-500/50 text-emerald-300"
                           : mt5ConnectState === "CONNECTING"
                           ? "border-cyan-500/50 text-cyan-300"
@@ -1500,9 +1591,24 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ lang }) => {
                     <button
                       type="button"
                       onClick={handleMt5ConnectClick}
-                      className="px-4 py-1.5 rounded-lg font-bold text-xs bg-gradient-to-r from-emerald-500 to-cyan-500 hover:from-emerald-400 hover:to-cyan-400 text-slate-950 flex items-center gap-1.5 shadow-sm transition-all cursor-pointer shrink-0 font-sans whitespace-nowrap hover:scale-[1.02] active:scale-[0.98]"
+                      disabled={isMt5ConnectDisabled}
+                      className={`px-4 py-1.5 rounded-lg font-bold text-xs flex items-center gap-1.5 shadow-sm transition-all shrink-0 font-sans whitespace-nowrap ${
+                        isMt5ConnectDisabled
+                          ? "bg-slate-800/80 text-slate-500 border border-slate-700/80 cursor-not-allowed opacity-60"
+                          : "bg-gradient-to-r from-emerald-500 to-cyan-500 hover:from-emerald-400 hover:to-cyan-400 text-slate-950 cursor-pointer hover:scale-[1.02] active:scale-[0.98]"
+                      }`}
+                      title={
+                        isMt5ConnectDisabled
+                          ? "Please Active SSL Sever First (زر الربط معطّل)"
+                          : (isAr ? "ربط خوادم MT5" : "Connect MT5 Servers")
+                      }
                     >
-                      {mt5ConnectState === "CONNECTING" ? (
+                      {isMt5ConnectDisabled ? (
+                        <>
+                          <Lock className="w-3.5 h-3.5 text-amber-400" />
+                          <span>{isAr ? "معطّل" : "Disabled"}</span>
+                        </>
+                      ) : mt5ConnectState === "CONNECTING" ? (
                         <>
                           <Loader2 className="w-3.5 h-3.5 animate-spin" />
                           <span>{mt5SecondsLeft}s</span>
@@ -1521,32 +1627,57 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ lang }) => {
                     </button>
                   </div>
                 </div>
-                <div className="mt-1.5 text-[10px] flex items-center gap-1 font-mono">
-                  {mt5ConnectState === "CONNECTED" ? (
-                    <>
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 inline-block animate-ping"></span>
-                      <span className="text-emerald-400 font-bold">{isAr ? "تم الاتصال بنجاح - تم ربط خوادم MT5 بكفاءة تامة" : "Connected - MT5 Gateway active"}</span>
-                    </>
-                  ) : mt5ConnectState === "CONNECTING" ? (
-                    <>
-                      <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 inline-block animate-pulse"></span>
-                      <span className="text-cyan-400 font-bold">جاري المزامنة مع خوادم MT5: {mt5SecondsLeft} ثانية متبقية</span>
-                    </>
-                  ) : (
-                    <>
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 inline-block"></span>
-                      <span className="text-emerald-400">{isAr ? "خوادم MT5 مهيأة ومتاحة لبدء الربط المؤسسي" : "MT5 Bridge ready for server linkage"}</span>
-                    </>
+                <div className="mt-1.5 text-[10px] flex items-center justify-between font-mono">
+                  <div className="flex items-center gap-1">
+                    {isMt5ConnectDisabled ? (
+                      <>
+                        <span className="w-1.5 h-1.5 rounded-full bg-amber-400 inline-block animate-pulse"></span>
+                        <span className="text-amber-400 font-bold">{isAr ? "معطّل: Please Active SSL Sever First" : "Disabled: Please Active SSL Sever First"}</span>
+                      </>
+                    ) : mt5ConnectState === "CONNECTED" ? (
+                      <>
+                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 inline-block animate-ping"></span>
+                        <span className="text-emerald-400 font-bold">{isAr ? "تم الاتصال بنجاح - تم ربط خوادم MT5 بكفاءة تامة" : "Connected - MT5 Gateway active"}</span>
+                      </>
+                    ) : mt5ConnectState === "CONNECTING" ? (
+                      <>
+                        <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 inline-block animate-pulse"></span>
+                        <span className="text-cyan-400 font-bold">جاري المزامنة مع خوادم MT5: {mt5SecondsLeft} ثانية متبقية</span>
+                      </>
+                    ) : (
+                      <>
+                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 inline-block"></span>
+                        <span className="text-emerald-400">{isAr ? "خوادم MT5 مهيأة ومتاحة لبدء الربط المؤسسي" : "MT5 Bridge ready for server linkage"}</span>
+                      </>
+                    )}
+                  </div>
+                  {isMt5ConnectDisabled && (
+                    <button
+                      type="button"
+                      onClick={handleResetMt5ConnectButton}
+                      className="text-[10px] text-cyan-400 hover:text-cyan-300 underline font-sans cursor-pointer transition-colors"
+                      title={isAr ? "إعادة تمكين زر الربط للاختبار" : "Re-enable connect button"}
+                    >
+                      {isAr ? "إعادة تفعيل الزر" : "Re-enable"}
+                    </button>
                   )}
                 </div>
               </div>
             </div>
 
-            {/* Progress Rectangle Card (مستطيل يمتلئ خلال 240 ثانية) */}
+            {/* Progress Rectangle Card */}
             <div
-              onClick={() => setShowMt5Modal(true)}
+              onClick={() => {
+                if (isMt5ConnectDisabled) {
+                  setShowSslAlertModal(true);
+                } else {
+                  setShowMt5Modal(true);
+                }
+              }}
               className={`mt-4 p-4 rounded-xl border transition-all cursor-pointer group ${
-                mt5ConnectState === "CONNECTED"
+                isMt5ConnectDisabled
+                  ? "bg-amber-950/15 border-amber-500/40 shadow-lg shadow-amber-950/20 hover:border-amber-400"
+                  : mt5ConnectState === "CONNECTED"
                   ? "bg-emerald-950/20 border-emerald-500/50 shadow-lg shadow-emerald-950/30 hover:border-emerald-400"
                   : mt5ConnectState === "CONNECTING"
                   ? "bg-[#0b1322] border-cyan-500/60 shadow-lg shadow-cyan-950/30 hover:border-cyan-400"
@@ -1556,13 +1687,17 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ lang }) => {
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2.5">
                 <div className="flex items-center gap-2">
                   <div className={`w-6 h-6 rounded-lg flex items-center justify-center ${
-                    mt5ConnectState === "CONNECTED"
+                    isMt5ConnectDisabled
+                      ? "bg-amber-500/20 text-amber-400"
+                      : mt5ConnectState === "CONNECTED"
                       ? "bg-emerald-500/20 text-emerald-400"
                       : mt5ConnectState === "CONNECTING"
                       ? "bg-cyan-500/20 text-cyan-400"
                       : "bg-slate-800 text-slate-400"
                   }`}>
-                    {mt5ConnectState === "CONNECTING" ? (
+                    {isMt5ConnectDisabled ? (
+                      <Lock className="w-3.5 h-3.5 text-amber-400" />
+                    ) : mt5ConnectState === "CONNECTING" ? (
                       <Loader2 className="w-3.5 h-3.5 animate-spin" />
                     ) : mt5ConnectState === "CONNECTED" ? (
                       <CheckCircle2 className="w-3.5 h-3.5" />
@@ -1572,17 +1707,21 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ lang }) => {
                   </div>
                   <div>
                     <span className="text-xs font-bold text-white font-sans flex items-center gap-1.5">
-                      {mt5ConnectState === "CONNECTING"
+                      {isMt5ConnectDisabled
+                        ? (isAr ? "حالة الربط (معطّل - SSL Required)" : "Connection Status (Disabled)")
+                        : mt5ConnectState === "CONNECTING"
                         ? (isAr ? "حالة الربط" : "Connection Status")
                         : mt5ConnectState === "CONNECTED"
                         ? (isAr ? "تم الاتصال بنجاح" : "Successfully Connected")
                         : (isAr ? "حالة الربط" : "Connection Status")}
                       <span className="text-[10px] text-cyan-400 font-normal font-sans opacity-0 group-hover:opacity-100 transition-opacity">
-                        ({isAr ? "اضغط لفتح اللوحة الكاملة" : "click to open panel"})
+                        ({isAr ? "اضغط لفتح التفاصيل" : "click to open"})
                       </span>
                     </span>
                     <p className="text-[10px] text-slate-400 font-sans">
-                      {mt5ConnectState === "CONNECTING"
+                      {isMt5ConnectDisabled
+                        ? (isAr ? "Please Active SSL Sever First - تم تعطيل زر الربط لحين تفعيل خادم SSL" : "Please Active SSL Sever First - Connect button disabled")
+                        : mt5ConnectState === "CONNECTING"
                         ? (isAr ? `جاري المزامنة وتبادل مفاتيح التشفير ومسارات A-Book و B-Book (${mt5SecondsLeft} ثانية متبقية)` : `Synchronizing MT5 cluster: ${mt5SecondsLeft}s remaining`)
                         : mt5ConnectState === "CONNECTED"
                         ? (isAr ? "تم الربط بنجاح - خوادم MT5 تعمل بكفاءة تامة" : "Connected successfully")
@@ -1592,7 +1731,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ lang }) => {
                 </div>
 
                 <div className="flex items-center gap-2 self-end sm:self-auto font-mono text-xs">
-                  {mt5ConnectState === "CONNECTING" && (
+                  {isMt5ConnectDisabled && (
+                    <span className="px-2.5 py-0.5 rounded-lg bg-amber-500/20 text-amber-300 border border-amber-500/50 font-bold text-xs flex items-center gap-1.5 shadow-sm">
+                      <Lock className="w-3.5 h-3.5 text-amber-400" />
+                      <span>SSL REQUIRED</span>
+                    </span>
+                  )}
+                  {!isMt5ConnectDisabled && mt5ConnectState === "CONNECTING" && (
                     <div className="flex items-center gap-2">
                       <span className="px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 font-bold">
                         {mt5Progress.toFixed(1)}%
@@ -1602,7 +1747,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ lang }) => {
                       </span>
                     </div>
                   )}
-                  {mt5ConnectState === "CONNECTED" && (
+                  {!isMt5ConnectDisabled && mt5ConnectState === "CONNECTED" && (
                     <span className="px-2.5 py-0.5 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/50 font-bold text-xs flex items-center gap-1.5 shadow-sm">
                       <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
                       {isAr ? "تم الاتصال بنجاح" : "Connected"}
@@ -1611,39 +1756,44 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ lang }) => {
                 </div>
               </div>
 
-              {/* Empty rectangle that fills over 240 seconds */}
+              {/* Empty rectangle */}
               <div className="w-full h-9 bg-slate-950/90 rounded-xl border-2 border-slate-700/80 p-1 relative overflow-hidden shadow-inner">
                 <div
                   className={`h-full rounded-lg transition-[width] duration-100 ease-linear relative overflow-hidden ${
-                    mt5ConnectState === "CONNECTED"
+                    isMt5ConnectDisabled
+                      ? "bg-transparent"
+                      : mt5ConnectState === "CONNECTED"
                       ? "bg-gradient-to-r from-emerald-500 via-teal-400 to-emerald-400 shadow-md shadow-emerald-500/40"
                       : mt5ConnectState === "CONNECTING"
                       ? "bg-gradient-to-r from-cyan-500 via-sky-400 to-emerald-400 shadow-md shadow-cyan-500/40"
                       : "bg-transparent"
                   }`}
-                  style={{ width: `${mt5ConnectState === "IDLE" ? 0 : mt5Progress}%` }}
+                  style={{ width: `${isMt5ConnectDisabled || mt5ConnectState === "IDLE" ? 0 : mt5Progress}%` }}
                 >
-                  {mt5ConnectState === "CONNECTING" && (
+                  {!isMt5ConnectDisabled && mt5ConnectState === "CONNECTING" && (
                     <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/30 to-transparent -translate-x-full animate-[shimmer_1.5s_infinite]" />
                   )}
                 </div>
 
                 {/* Text centered inside the rectangle */}
                 <div className="absolute inset-0 flex items-center justify-center font-mono text-xs font-black pointer-events-none drop-shadow-md">
-                  {mt5ConnectState === "CONNECTING" && (
+                  {isMt5ConnectDisabled ? (
+                    <span className="text-amber-300 text-xs sm:text-sm font-bold flex items-center gap-2">
+                      <Lock className="w-4 h-4 text-amber-400" />
+                      <span>Please Active SSL Sever First</span>
+                    </span>
+                  ) : mt5ConnectState === "CONNECTING" ? (
                     <span className="text-white flex items-center gap-2">
                       <span>{mt5Progress.toFixed(0)}%</span>
                       <span className="opacity-80">|</span>
                       <span>{mt5SecondsLeft}s متبقية</span>
                     </span>
-                  )}
-                  {mt5ConnectState === "CONNECTED" && (
+                  ) : mt5ConnectState === "CONNECTED" ? (
                     <span className="text-white text-sm tracking-wider uppercase flex items-center gap-1.5 font-extrabold">
                       <CheckCircle2 className="w-4 h-4 text-white" />
                       {isAr ? "تم الاتصال بنجاح" : "Connected"}
                     </span>
-                  )}
-                  {mt5ConnectState === "IDLE" && (
+                  ) : (
                     <span className="text-slate-500 text-[11px] font-sans font-normal">
                       {isAr ? "مستطيل الربط فارغ (0%) - اضغط على زر «ربط» للبدء" : "Empty (0%) - Click Connect to begin"}
                     </span>
@@ -5979,6 +6129,75 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ lang }) => {
         </div>
       )}
 
+      {/* MT5 SSL Server Security Alert Modal ("Please Active SSL Sever First") */}
+      {showSslAlertModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-in fade-in duration-200">
+          <div
+            className="relative w-full max-w-md bg-[#090e1a] border-2 border-amber-500/50 rounded-3xl p-6 sm:p-8 shadow-2xl shadow-amber-950/60 overflow-hidden text-center"
+            dir={isAr ? "rtl" : "ltr"}
+          >
+            {/* Top ambient glowing bar */}
+            <div className="absolute top-0 inset-x-0 h-1.5 bg-gradient-to-r from-amber-500 via-yellow-400 to-amber-500" />
+            <div className="absolute top-0 right-1/4 w-48 h-24 bg-amber-500/10 rounded-full blur-2xl pointer-events-none" />
+
+            {/* Close 'X' Button */}
+            <button
+              type="button"
+              onClick={handleCloseSslAlert}
+              className="absolute top-4 left-4 sm:top-5 sm:left-5 w-8 h-8 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-400 hover:text-white flex items-center justify-center transition-all cursor-pointer border border-slate-700"
+              title={isAr ? "إغلاق التنبيه" : "Close"}
+            >
+              <XCircle className="w-5 h-5" />
+            </button>
+
+            {/* Glowing Shield Icon */}
+            <div className="w-16 h-16 rounded-2xl bg-amber-500/15 border-2 border-amber-500/40 flex items-center justify-center text-amber-400 mx-auto mb-4 shadow-xl shadow-amber-500/20">
+              <ShieldAlert className="w-9 h-9 animate-pulse" />
+            </div>
+
+            {/* Header Badge */}
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-500/40 text-amber-300 text-xs font-mono font-bold mb-3">
+              <Lock className="w-3.5 h-3.5 text-amber-400" />
+              <span>SSL SECURITY ALERT</span>
+            </div>
+
+            {/* Alert Title */}
+            <h3 className="text-base sm:text-lg font-black text-white font-sans mb-3">
+              {isAr ? "تنبيه أمني: خوادم MT5" : "MT5 Server Security Alert"}
+            </h3>
+
+            {/* Prominent Alert Text Box with exact message requested */}
+            <div className="p-4 sm:p-5 rounded-2xl bg-slate-900/90 border border-amber-500/50 shadow-inner my-2">
+              <p className="text-base sm:text-lg font-black text-amber-300 font-mono tracking-wide select-all">
+                Please Active SSL Sever First
+              </p>
+              <p className="text-xs text-slate-400 font-sans mt-2 leading-relaxed">
+                {isAr
+                  ? "يجب تفعيل خادم شهادات SSL وتوثيق الاتصال المشفر أولاً قبل السماح بربط خوادم MT5."
+                  : "SSL Server authentication is strictly required before linking with MT5 servers."}
+              </p>
+            </div>
+
+            {/* Disabled Notice */}
+            <div className="mt-3 p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/20 text-[11px] text-amber-200/90 font-sans flex items-center justify-center gap-2">
+              <Lock className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+              <span>{isAr ? "تم تعطيل زر الربط تلقائياً لحين تفعيل خادم SSL" : "Connect button has been disabled"}</span>
+            </div>
+
+            {/* Close Button ("واغلق التنبيه") */}
+            <div className="mt-5">
+              <button
+                type="button"
+                onClick={handleCloseSslAlert}
+                className="w-full py-3 px-5 rounded-xl font-black text-sm bg-gradient-to-r from-amber-500 via-yellow-500 to-amber-600 hover:from-amber-400 hover:to-yellow-400 text-slate-950 shadow-lg shadow-amber-500/25 transition-all cursor-pointer font-sans active:scale-[0.99]"
+              >
+                {isAr ? "حسناً (إغلاق التنبيه)" : "OK (Close Alert)"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* MT5 Institutional Connection Gateway Panel (اللوحة الاحترافية لربط خوادم MT5) */}
       {showMt5Modal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/85 backdrop-blur-md animate-in fade-in duration-200">
@@ -6045,9 +6264,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ lang }) => {
                 <span className="text-slate-400 block text-[10px]">{isAr ? "البروتوكول" : "Protocol"}</span>
                 <span className="text-slate-200 font-bold">MT5 Gateway v5.0</span>
               </div>
-              <div className="p-2.5 rounded-xl bg-slate-900/80 border border-slate-800">
-                <span className="text-slate-400 block text-[10px]">{isAr ? "التشفير" : "Security"}</span>
-                <span className="text-emerald-300 font-bold">TLS 1.3 / AES-256</span>
+              <div className="p-2.5 rounded-xl bg-slate-900/80 border border-amber-500/40">
+                <span className="text-slate-400 block text-[10px]">SSL/TLS Sever</span>
+                <span className="text-amber-300 font-bold flex items-center gap-1.5">
+                  <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />
+                  <span>Pending</span>
+                </span>
               </div>
               <div className="p-2.5 rounded-xl bg-slate-900/80 border border-slate-800">
                 <span className="text-slate-400 block text-[10px]">{isAr ? "مسار التوجيه" : "Routing"}</span>
