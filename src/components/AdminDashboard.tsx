@@ -1508,16 +1508,16 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ lang }) => {
               </div>
 
               {/* 2. SSL/TLS Sever Field (Requested by User) */}
-              <div className="bg-[#0f1422] border border-amber-500/40 rounded-xl p-3 flex flex-col justify-between relative group shadow-sm shadow-amber-950/20">
+              <div className="bg-[#0f1422] border border-cyan-500/40 rounded-xl p-3 flex flex-col justify-between relative group shadow-sm shadow-cyan-950/20">
                 <div>
                   <div className="text-[11px] font-semibold text-slate-300 font-sans flex items-center justify-between">
                     <span className="flex items-center gap-1.5 font-bold text-white">
-                      <Lock className="w-3.5 h-3.5 text-amber-400" />
+                      <Lock className="w-3.5 h-3.5 text-cyan-400" />
                       <span>SSL/TLS Sever</span>
                     </span>
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-amber-500/20 border border-amber-500/40 text-amber-300 flex items-center gap-1 shadow-sm">
-                      <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />
-                      <span>Pending</span>
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-cyan-500/20 border border-cyan-500/40 text-cyan-300 flex items-center gap-1 shadow-sm">
+                      <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse" />
+                      <span>Activating</span>
                     </span>
                   </div>
                   <div className="mt-1.5">
@@ -1525,19 +1525,19 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ lang }) => {
                       type="text"
                       disabled
                       readOnly
-                      value="Pending"
-                      className="w-full bg-slate-950/80 border-2 border-amber-500/40 text-amber-300 font-mono text-xs font-black px-2.5 py-1.5 rounded-lg cursor-not-allowed text-center select-all shadow-inner tracking-wider"
-                      title="SSL/TLS Sever: Pending Authorization"
+                      value="Activating"
+                      className="w-full bg-slate-950/80 border-2 border-cyan-500/40 text-cyan-300 font-mono text-xs font-black px-2.5 py-1.5 rounded-lg cursor-not-allowed text-center select-all shadow-inner tracking-wider"
+                      title="SSL/TLS Sever: Activating"
                     />
                   </div>
                 </div>
-                <div className="mt-1.5 text-[10px] text-amber-400/90 flex items-center justify-between font-mono">
+                <div className="mt-1.5 text-[10px] text-cyan-400/90 flex items-center justify-between font-mono">
                   <span className="flex items-center gap-1">
-                    <ShieldAlert className="w-3 h-3 text-amber-400 shrink-0" />
-                    <span>Status: Pending</span>
+                    <ShieldCheck className="w-3 h-3 text-cyan-400 shrink-0" />
+                    <span>Status: Activating</span>
                   </span>
-                  <span className="text-[10px] font-sans text-slate-400">
-                    {isAr ? "قيد الانتظار" : "Awaiting Authorization"}
+                  <span className="text-[10px] font-sans text-cyan-300">
+                    {isAr ? "جاري التفعيل..." : "Activating..."}
                   </span>
                 </div>
               </div>
@@ -6264,11 +6264,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ lang }) => {
                 <span className="text-slate-400 block text-[10px]">{isAr ? "البروتوكول" : "Protocol"}</span>
                 <span className="text-slate-200 font-bold">MT5 Gateway v5.0</span>
               </div>
-              <div className="p-2.5 rounded-xl bg-slate-900/80 border border-amber-500/40">
+              <div className="p-2.5 rounded-xl bg-slate-900/80 border border-cyan-500/40">
                 <span className="text-slate-400 block text-[10px]">SSL/TLS Sever</span>
-                <span className="text-amber-300 font-bold flex items-center gap-1.5">
-                  <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />
-                  <span>Pending</span>
+                <span className="text-cyan-300 font-bold flex items-center gap-1.5">
+                  <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse" />
+                  <span>Activating</span>
                 </span>
               </div>
               <div className="p-2.5 rounded-xl bg-slate-900/80 border border-slate-800">

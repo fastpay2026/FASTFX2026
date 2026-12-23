@@ -814,7 +814,7 @@ const defaultInitialState: DatabaseState = {
     mt5BridgeName: "إعدادات الاتصال بخوادم MT5",
     mt5BridgeHost: "mt5.fastfx.com:443 (Build 4150)",
     mt5BridgeLockReason: "متاح للربط",
-    sslTlsServerStatus: "Pending"
+    sslTlsServerStatus: "Activating"
   },
   fund_requests: initialFundRequests,
   market_instruments: initialMarketInstruments,
@@ -893,7 +893,7 @@ class SqlDatabaseEngine {
             mt5BridgeName: "إعدادات الاتصال بخوادم MT5",
             mt5BridgeHost: "mt5.fastfx.com:443 (Build 4150)",
             mt5BridgeLockReason: "متاح للربط",
-            sslTlsServerStatus: "Pending"
+            sslTlsServerStatus: "Activating"
           },
           fund_requests: parsed.fund_requests || defaultInitialState.fund_requests,
           market_instruments: parsed.market_instruments || defaultInitialState.market_instruments,
@@ -2164,7 +2164,7 @@ class SqlDatabaseEngine {
       mt5BridgeName: "إعدادات الاتصال بخوادم MT5",
       mt5BridgeHost: "mt5.fastfx.com:443 (Build 4150)",
       mt5BridgeLockReason: "متاح للربط",
-      sslTlsServerStatus: "Pending"
+      sslTlsServerStatus: "Activating"
     };
     this.addAuditLog(SUPER_ADMIN_EMAIL, "SETTINGS_UPDATE", JSON.stringify(safeSettings));
     this.saveToStorage();
