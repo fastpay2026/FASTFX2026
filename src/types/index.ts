@@ -216,6 +216,7 @@ export interface MarketPair {
   low24h: number;
   volume24h: string;
   spreadPips: number;
+  source?: string;
 }
 
 export interface SqlQueryResult {

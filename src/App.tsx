@@ -9,6 +9,7 @@ import { AuthModal } from "./components/AuthModal";
 import { BrandLogo } from "./components/BrandLogo";
 import { translations, Language } from "./translations";
 import { MarketPair } from "./types";
+import { exnessFeed, defaultExnessPairs } from "./services/exnessLivePriceService";
 import { Globe, Shield, Sparkles, Building2, AlertTriangle, Database, Lock } from "lucide-react";
 
 // Initial Market Instruments Data
@@ -130,7 +131,7 @@ function AppContent() {
 
   const [activeView, setActiveView] = useState<ActiveView>("landing");
   const [selectedSymbol, setSelectedSymbol] = useState<string>("BTC/USD");
-  const [marketPairs, setMarketPairs] = useState<MarketPair[]>(initialMarketPairs);
+  const [marketPairs, setMarketPairs] = useState<MarketPair[]>(() => exnessFeed.getPairs());
 
   const t = translations[lang];
 
@@ -142,25 +143,12 @@ function AppContent() {
     document.title = t.pageTitle;
   }, [lang, t.pageTitle]);
 
-  // Real-time market tick jitter for realistic institutional market feed
+  // Subscribe to live Exness Forex & Commodities real-world feed
   useEffect(() => {
-    const interval = setInterval(() => {
-      setMarketPairs((prevPairs) =>
-        prevPairs.map((pair) => {
-          const deltaRate = (Math.random() - 0.495) * 0.0006;
-          const newPrice = pair.price * (1 + deltaRate);
-          const spreadHalf = (pair.price >= 100 ? 0.02 : 0.00015);
-          return {
-            ...pair,
-            price: Number(newPrice.toFixed(pair.price >= 100 ? 2 : 4)),
-            bid: Number((newPrice - spreadHalf).toFixed(pair.price >= 100 ? 2 : 4)),
-            ask: Number((newPrice + spreadHalf).toFixed(pair.price >= 100 ? 2 : 4))
-          };
-        })
-      );
-    }, 2000);
-
-    return () => clearInterval(interval);
+    const unsubscribe = exnessFeed.subscribe((pairs) => {
+      setMarketPairs(pairs);
+    });
+    return () => unsubscribe();
   }, []);
 
   const handleSelectPairAndTrade = (symbol: string) => {

@@ -74,26 +74,36 @@ export const Header: React.FC<HeaderProps> = ({
           <div className="max-w-7xl mx-auto flex items-center justify-between text-[11px] font-mono">
             <div className="flex items-center gap-5 min-w-max">
               <div className="flex items-center gap-2 text-slate-400 font-semibold text-[10px] uppercase">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-                <span>{isAr ? "الأسعار اللحظية" : "TICK FEED"}</span>
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                <span className="text-cyan-300 font-bold">{isAr ? "أسعار EXNESS المباشرة" : "EXNESS LIVE FEED"}</span>
               </div>
 
-              {marketPairs.slice(0, 5).map((pair) => {
+              {marketPairs.slice(0, 8).map((pair) => {
                 const isUp = pair.change24h >= 0;
+                const isJpy = pair.symbol.includes("JPY");
+                const formattedPrice =
+                  pair.price < 2
+                    ? pair.price.toFixed(5)
+                    : pair.price >= 100
+                    ? isJpy
+                      ? pair.price.toFixed(3)
+                      : pair.price.toFixed(2)
+                    : pair.price.toFixed(4);
+
                 return (
                   <div
                     key={pair.symbol}
                     onClick={() => handlePairClick(pair.symbol)}
-                    className="flex items-center gap-2 px-2 py-0.5 rounded hover:bg-slate-800/50 transition-colors cursor-pointer group"
+                    className="flex items-center gap-1.5 px-2 py-0.5 rounded hover:bg-slate-800/50 transition-colors cursor-pointer group"
                   >
                     <span className="text-slate-300 font-bold group-hover:text-white transition-colors">
                       {pair.symbol}
                     </span>
-                    <span className="text-slate-100 font-medium tabular-nums">
-                      {pair.price >= 100 ? pair.price.toFixed(2) : pair.price.toFixed(4)}
+                    <span className="text-slate-100 font-medium tabular-nums font-mono text-xs">
+                      {formattedPrice}
                     </span>
                     <span
-                      className={`flex items-center text-[10px] font-semibold tabular-nums ${
+                      className={`flex items-center text-[10px] font-semibold tabular-nums font-mono ${
                         isUp ? "text-emerald-400" : "text-rose-400"
                       }`}
                     >
