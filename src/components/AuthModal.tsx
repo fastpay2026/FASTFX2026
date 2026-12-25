@@ -290,7 +290,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ lang, onLoginSuccess }) =>
                     type="text"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    placeholder={isAr ? "مثال: طارق المنصوري" : "e.g. Alex Mercer"}
+                    placeholder={isAr ? "مثال: طارق المنصوري" : "e.g. John Doe"}
                     className="w-full bg-slate-900 border border-slate-700 focus:border-sky-400 text-white rounded-xl px-4 py-2.5 pl-10 text-xs sm:text-sm focus:outline-none transition-colors"
                   />
                   <UserIcon className="w-4 h-4 text-slate-500 absolute left-3 top-3" />

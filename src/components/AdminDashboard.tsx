@@ -620,6 +620,24 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ lang }) => {
     }
   };
 
+  // Delete user account handler
+  const handleDeleteUser = (u: User) => {
+    if (window.confirm(isAr ? `هل أنت متأكد من حذف حساب العميل [${u.name}] نهائياً؟` : `Are you sure you want to permanently delete [${u.name}]?`)) {
+      const res = sqlDb.deleteUser(u.id);
+      if (res.success) {
+        showNotification(
+          isAr
+            ? `تم حذف حساب العميل ${u.name} نهائياً بنجاح`
+            : `Account ${u.name} deleted permanently`,
+          "success"
+        );
+        refreshAll();
+      } else {
+        showNotification(res.error || (isAr ? "فشل حذف الحساب" : "Failed to delete user"), "error");
+      }
+    }
+  };
+
   // 3. Client-to-client transfer handler
   const handleTransferSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -1508,16 +1526,16 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ lang }) => {
               </div>
 
               {/* 2. SSL/TLS Sever Field (Requested by User) */}
-              <div className="bg-[#0f1422] border border-cyan-500/40 rounded-xl p-3 flex flex-col justify-between relative group shadow-sm shadow-cyan-950/20">
+              <div className="bg-[#0f1422] border border-emerald-500/40 rounded-xl p-3 flex flex-col justify-between relative group shadow-sm shadow-emerald-950/20">
                 <div>
                   <div className="text-[11px] font-semibold text-slate-300 font-sans flex items-center justify-between">
                     <span className="flex items-center gap-1.5 font-bold text-white">
-                      <Lock className="w-3.5 h-3.5 text-cyan-400" />
+                      <Lock className="w-3.5 h-3.5 text-emerald-400" />
                       <span>SSL/TLS Sever</span>
                     </span>
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-cyan-500/20 border border-cyan-500/40 text-cyan-300 flex items-center gap-1 shadow-sm">
-                      <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse" />
-                      <span>Activating</span>
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 flex items-center gap-1 shadow-sm">
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                      <span>Active</span>
                     </span>
                   </div>
                   <div className="mt-1.5">
@@ -1525,19 +1543,19 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ lang }) => {
                       type="text"
                       disabled
                       readOnly
-                      value="Activating"
-                      className="w-full bg-slate-950/80 border-2 border-cyan-500/40 text-cyan-300 font-mono text-xs font-black px-2.5 py-1.5 rounded-lg cursor-not-allowed text-center select-all shadow-inner tracking-wider"
-                      title="SSL/TLS Sever: Activating"
+                      value="Active"
+                      className="w-full bg-slate-950/80 border-2 border-emerald-500/40 text-emerald-300 font-mono text-xs font-black px-2.5 py-1.5 rounded-lg cursor-not-allowed text-center select-all shadow-inner tracking-wider"
+                      title="SSL/TLS Sever: Active"
                     />
                   </div>
                 </div>
-                <div className="mt-1.5 text-[10px] text-cyan-400/90 flex items-center justify-between font-mono">
+                <div className="mt-1.5 text-[10px] text-emerald-400/90 flex items-center justify-between font-mono">
                   <span className="flex items-center gap-1">
-                    <ShieldCheck className="w-3 h-3 text-cyan-400 shrink-0" />
-                    <span>Status: Activating</span>
+                    <ShieldCheck className="w-3 h-3 text-emerald-400 shrink-0" />
+                    <span>Status: Active</span>
                   </span>
-                  <span className="text-[10px] font-sans text-cyan-300">
-                    {isAr ? "جاري التفعيل..." : "Activating..."}
+                  <span className="text-[10px] font-sans text-emerald-300 font-bold">
+                    {isAr ? "نشط ومفعل (TLS 1.3)" : "Active (TLS 1.3)"}
                   </span>
                 </div>
               </div>
@@ -2520,6 +2538,16 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ lang }) => {
                                 title={isAr ? "تعديل الرصيد يدوياً" : "Set exact balance"}
                               >
                                 {isAr ? "تعديل" : "Edit"}
+                              </button>
+
+                              {/* Delete User Account Button */}
+                              <button
+                                onClick={() => handleDeleteUser(u)}
+                                className="px-2 py-1 text-[11px] rounded bg-rose-500/15 text-rose-400 hover:bg-rose-500/25 border border-rose-500/30 transition-colors cursor-pointer flex items-center gap-1"
+                                title={isAr ? "حذف حساب العميل نهائياً" : "Delete user account permanently"}
+                              >
+                                <Trash2 className="w-3 h-3" />
+                                <span>{isAr ? "حذف" : "Delete"}</span>
                               </button>
                             </>
                           )}
@@ -6264,11 +6292,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ lang }) => {
                 <span className="text-slate-400 block text-[10px]">{isAr ? "البروتوكول" : "Protocol"}</span>
                 <span className="text-slate-200 font-bold">MT5 Gateway v5.0</span>
               </div>
-              <div className="p-2.5 rounded-xl bg-slate-900/80 border border-cyan-500/40">
+              <div className="p-2.5 rounded-xl bg-slate-900/80 border border-emerald-500/40">
                 <span className="text-slate-400 block text-[10px]">SSL/TLS Sever</span>
-                <span className="text-cyan-300 font-bold flex items-center gap-1.5">
-                  <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse" />
-                  <span>Activating</span>
+                <span className="text-emerald-300 font-bold flex items-center gap-1.5">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                  <span>Active</span>
                 </span>
               </div>
               <div className="p-2.5 rounded-xl bg-slate-900/80 border border-slate-800">

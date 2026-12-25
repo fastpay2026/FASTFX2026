@@ -177,46 +177,7 @@ const initialMarketInstruments: ManagedMarketPair[] = [
   }
 ];
 
-const initialFundRequests: FundRequest[] = [
-  {
-    id: "req_fnd_101",
-    userId: "usr_trader_002",
-    userEmail: "trader.alex@fastfx.com",
-    userName: "Alex Mercer",
-    type: "DEPOSIT",
-    amount: 15000.0,
-    paymentMethod: "BANK_WIRE",
-    txReference: "SWIFT-CH9930214",
-    status: "PENDING",
-    createdAt: new Date(Date.now() - 45 * 60 * 1000).toISOString()
-  },
-  {
-    id: "req_fnd_102",
-    userId: "usr_trader_003",
-    userEmail: "sarah.invest@fastfx.com",
-    userName: "Sarah Jenkins",
-    type: "WITHDRAWAL",
-    amount: 5000.0,
-    paymentMethod: "CRYPTO_USDT",
-    txReference: "TRC20-0x8892bcaef12",
-    status: "PENDING",
-    createdAt: new Date(Date.now() - 2 * 3600 * 1000).toISOString()
-  },
-  {
-    id: "req_fnd_100",
-    userId: "usr_trader_002",
-    userEmail: "trader.alex@fastfx.com",
-    userName: "Alex Mercer",
-    type: "DEPOSIT",
-    amount: 25000.0,
-    paymentMethod: "SEPA",
-    txReference: "SEPA-DE88192019",
-    status: "APPROVED",
-    createdAt: new Date(Date.now() - 14 * 24 * 3600 * 1000).toISOString(),
-    reviewedAt: new Date(Date.now() - 14 * 24 * 3600 * 1000 + 120000).toISOString(),
-    reviewNote: "Verified with Bundesbank SEPA clearing gateway"
-  }
-];
+const initialFundRequests: FundRequest[] = [];
 
 const initialBroadcasts: PlatformBroadcast[] = [
   {
@@ -573,60 +534,6 @@ const defaultInitialState: DatabaseState = {
       status: "active",
       createdAt: new Date(Date.now() - 30 * 24 * 3600 * 1000).toISOString(),
       subscriptionTier: "gold"
-    },
-    {
-      id: "usr_trader_002",
-      email: "trader.alex@fastfx.com",
-      name: "Alex Mercer",
-      role: "trader",
-      balance: 25000.0,
-      equity: 25840.0,
-      demoBalance: 50000.0,
-      kycStatus: "verified",
-      kycTier: "TIER_2_INSTITUTIONAL",
-      kycNotes: "Passport & Proof of Address verified. Proof of funds on record.",
-      country: "Germany",
-      phone: "+49 30 2312 8841",
-      status: "active",
-      createdAt: new Date(Date.now() - 14 * 24 * 3600 * 1000).toISOString(),
-      subscriptionTier: "silver",
-      bookAssignment: "B_BOOK"
-    },
-    {
-      id: "usr_trader_003",
-      email: "sarah.invest@fastfx.com",
-      name: "Sarah Jenkins",
-      role: "trader",
-      balance: 82400.0,
-      equity: 81950.0,
-      demoBalance: 100000.0,
-      kycStatus: "pending",
-      kycTier: "TIER_1_STANDARD",
-      kycNotes: "Awaiting notarized bank reference letter for Tier 2 Institutional upgrade.",
-      country: "United Arab Emirates",
-      phone: "+971 4 391 2200",
-      status: "active",
-      createdAt: new Date(Date.now() - 7 * 24 * 3600 * 1000).toISOString(),
-      subscriptionTier: "bronze",
-      bookAssignment: "A_BOOK"
-    },
-    {
-      id: "usr_trader_004",
-      email: "khalid.trading@gulfcapital.sa",
-      name: "خالد الشمري",
-      role: "trader",
-      balance: 145000.0,
-      equity: 145200.0,
-      demoBalance: 100000.0,
-      kycStatus: "verified",
-      kycTier: "TIER_2_INSTITUTIONAL",
-      kycNotes: "Institutional Corporate Account documentation validated.",
-      country: "Saudi Arabia",
-      phone: "+966 11 482 1900",
-      status: "active",
-      createdAt: new Date(Date.now() - 3 * 24 * 3600 * 1000).toISOString(),
-      subscriptionTier: "gold",
-      bookAssignment: "B_BOOK"
     }
   ],
   trades: [
@@ -667,59 +574,6 @@ const defaultInitialState: DatabaseState = {
       pnl: 1250.0,
       status: "OPEN",
       openedAt: new Date(Date.now() - 5 * 3600 * 1000).toISOString()
-    },
-    {
-      id: "trd_881023",
-      userId: "usr_trader_002",
-      userEmail: "trader.alex@fastfx.com",
-      symbol: "Gold (XAU)",
-      type: "BUY",
-      orderType: "MARKET",
-      lots: 0.5,
-      amount: 50,
-      entryPrice: 2335.5,
-      currentPrice: 2342.1,
-      leverage: 100,
-      margin: 1167.75,
-      pnl: 330.0,
-      status: "OPEN",
-      openedAt: new Date(Date.now() - 8 * 3600 * 1000).toISOString()
-    },
-    {
-      id: "trd_881024",
-      userId: "usr_trader_004",
-      userEmail: "khalid.trading@gulfcapital.sa",
-      symbol: "EUR/USD",
-      type: "SELL",
-      orderType: "MARKET",
-      lots: 5.0,
-      amount: 500000,
-      entryPrice: 1.0960,
-      currentPrice: 1.0945,
-      leverage: 200,
-      margin: 2736.0,
-      pnl: 750.0,
-      status: "OPEN",
-      openedAt: new Date(Date.now() - 1 * 3600 * 1000).toISOString()
-    },
-    {
-      id: "trd_881019",
-      userId: "usr_trader_003",
-      userEmail: "sarah.invest@fastfx.com",
-      symbol: "USD/JPY",
-      type: "SELL",
-      orderType: "MARKET",
-      lots: 1.5,
-      amount: 150000,
-      entryPrice: 156.20,
-      currentPrice: 155.80,
-      closePrice: 155.80,
-      leverage: 100,
-      margin: 1500.0,
-      pnl: 384.6,
-      status: "CLOSED",
-      openedAt: new Date(Date.now() - 24 * 3600 * 1000).toISOString(),
-      closedAt: new Date(Date.now() - 12 * 3600 * 1000).toISOString()
     }
   ],
   transactions: [
@@ -732,26 +586,6 @@ const defaultInitialState: DatabaseState = {
       balanceAfter: 2000000.0,
       note: "Initial Institutional Liquidity Seed (£2,000,000 GBP - London Treasury)",
       timestamp: new Date(Date.now() - 30 * 24 * 3600 * 1000).toISOString()
-    },
-    {
-      id: "tx_002",
-      userId: "usr_trader_002",
-      userEmail: "trader.alex@fastfx.com",
-      type: "DEPOSIT",
-      amount: 25000.0,
-      balanceAfter: 25000.0,
-      note: "Bank Wire Deposit Verified",
-      timestamp: new Date(Date.now() - 14 * 24 * 3600 * 1000).toISOString()
-    },
-    {
-      id: "tx_003",
-      userId: "usr_trader_004",
-      userEmail: "khalid.trading@gulfcapital.sa",
-      type: "DEPOSIT",
-      amount: 145000.0,
-      balanceAfter: 145000.0,
-      note: "Corporate Institutional Custody Transfer",
-      timestamp: new Date(Date.now() - 3 * 24 * 3600 * 1000).toISOString()
     }
   ],
   subscribers: [
@@ -814,7 +648,7 @@ const defaultInitialState: DatabaseState = {
     mt5BridgeName: "إعدادات الاتصال بخوادم MT5",
     mt5BridgeHost: "mt5.fastfx.com:443 (Build 4150)",
     mt5BridgeLockReason: "متاح للربط",
-    sslTlsServerStatus: "Activating"
+    sslTlsServerStatus: "Active"
   },
   fund_requests: initialFundRequests,
   market_instruments: initialMarketInstruments,
@@ -833,6 +667,7 @@ class SqlDatabaseEngine {
 
   constructor() {
     this.state = this.loadFromStorage();
+    this.saveToStorage();
   }
 
   private loadFromStorage(): DatabaseState {
@@ -852,8 +687,22 @@ class SqlDatabaseEngine {
           parsed.users = [...(parsed.users || []), defaultInitialState.users[0]];
         }
 
+        const DELETED_USER_IDS = ["usr_trader_002", "usr_trader_003", "usr_trader_004"];
+        const DELETED_USER_NAMES = ["alex mercer", "sarah jenkins", "خالد الشمري"];
+
+        // Filter out deleted accounts (Alex Mercer, Sarah Jenkins, خالد الشمري)
+        const sanitizedRawUsers = (parsed.users || defaultInitialState.users).filter((u: User) => {
+          if (!u || !u.id) return false;
+          if (DELETED_USER_IDS.includes(u.id)) return false;
+          const nameLower = (u.name || "").toLowerCase().trim();
+          if (DELETED_USER_NAMES.some((dn) => nameLower.includes(dn) || dn.includes(nameLower))) return false;
+          const emailLower = (u.email || "").toLowerCase().trim();
+          if (emailLower.includes("alex") || emailLower.includes("sarah") || emailLower.includes("khalid")) return false;
+          return true;
+        });
+
         const OLD_MOCK_AGENT_IDS = ["ag_001", "ag_002", "ag_003"];
-        const loadedUsers: User[] = (parsed.users || defaultInitialState.users).map((u: User) => {
+        const loadedUsers: User[] = sanitizedRawUsers.map((u: User) => {
           const defaultUser = defaultInitialState.users.find((du) => du.id === u.id);
           const sanitizedAgentId = u.agentId && !OLD_MOCK_AGENT_IDS.includes(u.agentId) ? u.agentId : undefined;
           if (u.id === "usr_admin_001" || u.email?.toLowerCase() === SUPER_ADMIN_EMAIL.toLowerCase()) {
@@ -874,10 +723,20 @@ class SqlDatabaseEngine {
           };
         });
 
+        const loadedTrades = (parsed.trades || defaultInitialState.trades).filter(
+          (t: Trade) => !DELETED_USER_IDS.includes(t.userId)
+        );
+        const loadedTransactions = (parsed.transactions || defaultInitialState.transactions).filter(
+          (tx: any) => !DELETED_USER_IDS.includes(tx.userId)
+        );
+        const loadedFundRequests = (parsed.fund_requests || defaultInitialState.fund_requests).filter(
+          (f: FundRequest) => !DELETED_USER_IDS.includes(f.userId)
+        );
+
         return {
           users: loadedUsers,
-          trades: parsed.trades || defaultInitialState.trades,
-          transactions: parsed.transactions || defaultInitialState.transactions,
+          trades: loadedTrades,
+          transactions: loadedTransactions,
           subscribers: parsed.subscribers || defaultInitialState.subscribers,
           audit_logs: parsed.audit_logs || defaultInitialState.audit_logs,
           platform_settings: {
@@ -893,9 +752,9 @@ class SqlDatabaseEngine {
             mt5BridgeName: "إعدادات الاتصال بخوادم MT5",
             mt5BridgeHost: "mt5.fastfx.com:443 (Build 4150)",
             mt5BridgeLockReason: "متاح للربط",
-            sslTlsServerStatus: "Activating"
+            sslTlsServerStatus: "Active"
           },
-          fund_requests: parsed.fund_requests || defaultInitialState.fund_requests,
+          fund_requests: loadedFundRequests,
           market_instruments: parsed.market_instruments || defaultInitialState.market_instruments,
           broadcasts: parsed.broadcasts || defaultInitialState.broadcasts,
           server_nodes:
@@ -1452,6 +1311,31 @@ class SqlDatabaseEngine {
       `Account ${user.email} unfrozen and reactivated by Admin.`
     );
     this.saveToStorage();
+    return { success: true };
+  }
+
+  public deleteUser(userId: string): { success: boolean; error?: string } {
+    const userIndex = this.state.users.findIndex((u) => u.id === userId);
+    if (userIndex === -1) {
+      return { success: false, error: "المستخدم غير موجود" };
+    }
+    const user = this.state.users[userIndex];
+    if (user.email.toLowerCase() === SUPER_ADMIN_EMAIL.toLowerCase()) {
+      return { success: false, error: "لا يمكن حذف حساب المدير العام" };
+    }
+
+    this.state.users.splice(userIndex, 1);
+    this.state.trades = this.state.trades.filter((t) => t.userId !== userId);
+    this.state.fund_requests = this.state.fund_requests.filter((f) => f.userId !== userId);
+    this.state.transactions = this.state.transactions.filter((tx) => tx.userId !== userId);
+
+    this.addAuditLog(
+      SUPER_ADMIN_EMAIL,
+      "USER_ACCOUNT_DELETED",
+      `تم حذف حساب المستخدم ${user.name} (${user.email}) وجميع سجلاته بنجاح`
+    );
+    this.saveToStorage();
+    this.notifyListeners();
     return { success: true };
   }
 
@@ -2164,7 +2048,7 @@ class SqlDatabaseEngine {
       mt5BridgeName: "إعدادات الاتصال بخوادم MT5",
       mt5BridgeHost: "mt5.fastfx.com:443 (Build 4150)",
       mt5BridgeLockReason: "متاح للربط",
-      sslTlsServerStatus: "Activating"
+      sslTlsServerStatus: "Active"
     };
     this.addAuditLog(SUPER_ADMIN_EMAIL, "SETTINGS_UPDATE", JSON.stringify(safeSettings));
     this.saveToStorage();

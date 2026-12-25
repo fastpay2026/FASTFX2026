@@ -145,7 +145,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const loginAsTrader = (): LoginResult => {
-    return login("trader.alex@fastfx.com", "12345678", "Alex Mercer");
+    return login("trader@fastfx.com", "12345678", "Trader");
   };
 
   const logout = () => {
