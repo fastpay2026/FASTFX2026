@@ -19,7 +19,8 @@ import {
   Agent
 } from "../types";
 
-export const SUPER_ADMIN_EMAIL = "admin@fast-fx.uk";
+export const SUPER_ADMIN_EMAIL = "superadmin@fast-fx.uk";
+export const DISABLED_ADMIN_EMAIL = "admin@fast-fx.uk";
 const DB_STORAGE_KEY = "fast_fx_relational_sql_db_v3";
 
 interface DatabaseState {
@@ -534,6 +535,22 @@ const defaultInitialState: DatabaseState = {
       status: "active",
       createdAt: new Date(Date.now() - 30 * 24 * 3600 * 1000).toISOString(),
       subscriptionTier: "gold"
+    },
+    {
+      id: "usr_admin_disabled",
+      email: DISABLED_ADMIN_EMAIL,
+      name: "حساب معطل (admin@fast-fx.uk)",
+      role: "trader",
+      balance: 0.0,
+      equity: 0.0,
+      demoBalance: 0.0,
+      kycStatus: "rejected",
+      kycNotes: "الحساب معطل بقرار أمني - محظور من دخول لوحة تحكم المدير",
+      country: "United Kingdom",
+      phone: "+44 20 7946 0999",
+      status: "suspended",
+      createdAt: new Date(Date.now() - 60 * 24 * 3600 * 1000).toISOString(),
+      subscriptionTier: "bronze"
     }
   ],
   trades: [
@@ -679,12 +696,35 @@ class SqlDatabaseEngine {
       if (raw) {
         const parsed = JSON.parse(raw);
 
+        // Ensure disabled admin account (admin@fast-fx.uk) is strictly suspended and denied admin rights
+        parsed.users = (parsed.users || []).map((u: User) => {
+          if (u.email?.toLowerCase() === "admin@fast-fx.uk" || u.email?.toLowerCase() === DISABLED_ADMIN_EMAIL.toLowerCase()) {
+            return {
+              ...u,
+              role: "trader" as const,
+              status: "suspended" as const,
+              name: "حساب معطل (admin@fast-fx.uk)",
+              kycStatus: "rejected" as const,
+              kycNotes: "الحساب معطل بقرار إداري - محظور من تسجيل الدخول إلى لوحة تحكم المدير"
+            };
+          }
+          return u;
+        });
+
         // Ensure super admin always exists with correct email
         const hasSuperAdmin = parsed.users?.some(
           (u: User) => u.email.toLowerCase() === SUPER_ADMIN_EMAIL.toLowerCase()
         );
         if (!hasSuperAdmin) {
           parsed.users = [...(parsed.users || []), defaultInitialState.users[0]];
+        }
+
+        // Ensure the disabled admin entry is present for visibility in user accounts
+        const hasDisabledAdmin = parsed.users?.some(
+          (u: User) => u.email?.toLowerCase() === DISABLED_ADMIN_EMAIL.toLowerCase()
+        );
+        if (!hasDisabledAdmin) {
+          parsed.users = [...(parsed.users || []), defaultInitialState.users[1]];
         }
 
         const DELETED_USER_IDS = ["usr_trader_002", "usr_trader_003", "usr_trader_004"];
