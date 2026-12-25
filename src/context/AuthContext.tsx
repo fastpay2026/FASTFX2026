@@ -39,7 +39,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     } catch (e) {
       console.error("Failed to load user session", e);
     }
-    // Default to null (guest). Admin must authenticate with username "admin" and password "123456789"
+    // Default to null (guest). Admin must authenticate with username "admin" and password "201594"
     return null;
   });
 
@@ -82,8 +82,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       cleanId.toLowerCase() === SUPER_ADMIN_EMAIL.toLowerCase();
 
     if (isAdminIdentifier) {
-      // Strictly require password "123456789"
-      if (cleanPass !== "123456789") {
+      // Strictly require password "201594"
+      if (cleanPass !== "201594") {
         return {
           success: false,
           isAdmin: false,
@@ -141,7 +141,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const loginAsAdmin = (password?: string): LoginResult => {
-    return login("admin", password || "123456789");
+    return login("admin", password || "201594");
   };
 
   const loginAsTrader = (): LoginResult => {
