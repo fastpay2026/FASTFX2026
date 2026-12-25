@@ -34,21 +34,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     try {
       const savedEmail = localStorage.getItem(SESSION_KEY);
       if (savedEmail) {
-        if (savedEmail.toLowerCase() === "admin@fast-fx.uk") {
-          localStorage.removeItem(SESSION_KEY);
-          return null;
-        }
         const user = sqlDb.getUserByEmail(savedEmail);
-        if (user && (user.status === "suspended" || user.email.toLowerCase() === "admin@fast-fx.uk")) {
-          localStorage.removeItem(SESSION_KEY);
-          return null;
+        if (user && user.status !== "suspended") {
+          return user;
         }
-        return user || null;
       }
     } catch (e) {
       console.error("Failed to load user session", e);
     }
-    // Default to null (guest). Admin must authenticate with username "admin" and password "201594"
+    // Default to null (guest). Admin can authenticate with username "admin" or email "admin@fast-fx.uk" and password "201594"
     return null;
   });
 
@@ -84,18 +78,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       };
     }
 
-    // Explicitly block and reject disabled admin account (admin@fast-fx.uk)
-    if (cleanId.toLowerCase() === "admin@fast-fx.uk") {
-      return {
-        success: false,
-        isAdmin: false,
-        error: "حساب (admin@fast-fx.uk) معطل ومحظور تماماً من تسجيل الدخول إلى لوحة تحكم المدير"
-      };
-    }
-
-    // Check for Admin Credentials: username "admin", "superadmin", or SUPER_ADMIN_EMAIL
+    // Check for Admin Credentials: username "admin", "Admin", email "admin@fast-fx.uk", or SUPER_ADMIN_EMAIL
     const isAdminIdentifier =
       cleanId.toLowerCase() === "admin" ||
+      cleanId.toLowerCase() === "admin@fast-fx.uk" ||
       cleanId.toLowerCase() === "superadmin" ||
       cleanId.toLowerCase() === SUPER_ADMIN_EMAIL.toLowerCase();
 
@@ -110,6 +96,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
 
       let adminUser = sqlDb.getUserByEmail(SUPER_ADMIN_EMAIL);
+      if (!adminUser) {
+        adminUser = sqlDb.getUserByEmail("admin@fast-fx.uk");
+      }
       if (!adminUser) {
         adminUser = sqlDb.registerUser(SUPER_ADMIN_EMAIL, "مدير المنصة الرئيسي (Super Admin)");
       }
@@ -180,12 +169,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setIsAuthModalOpen(false);
   };
 
-  // Strictly check if account is active, email is not admin@fast-fx.uk, and has admin role
+  // Strictly check if account is active and has admin privileges
   const isAdmin = Boolean(
     currentUser &&
       currentUser.status !== "suspended" &&
-      currentUser.email.toLowerCase() !== "admin@fast-fx.uk" &&
       (currentUser.email.toLowerCase() === SUPER_ADMIN_EMAIL.toLowerCase() ||
+        currentUser.email.toLowerCase() === "admin@fast-fx.uk" ||
         currentUser.role === "admin")
   );
 
