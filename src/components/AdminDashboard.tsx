@@ -269,27 +269,27 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ lang }) => {
   }, []);
 
   const handleMt5ConnectClick = () => {
-    // When clicking "ربط", show alert "Please Active SSL Sever First", close alert, and disable the connect button
+    // When clicking "ربط", show alert "Upgrade SSL Server Level To A+ First.", close alert, and disable the connect button
     setShowSslAlertModal(true);
     setIsMt5ConnectDisabled(true);
     localStorage.setItem("mt5_connect_button_disabled", "true");
 
     setStatusFeedback({
       type: "error",
-      text: "Please Active SSL Sever First"
+      text: "Upgrade SSL Server Level To A+ First."
     });
 
     sqlDb.addAuditLog(
       SUPER_ADMIN_EMAIL,
       "MT5_CONNECT_BLOCKED",
-      "محاولة ربط خوادم MT5: Please Active SSL Sever First - تم تعطيل زر الربط"
+      "محاولة ربط خوادم MT5: Upgrade SSL Server Level To A+ First. - تم تعطيل زر الربط"
     );
     sqlDb.addSystemLog({
       serverId: "srv_mt5_bridge_01",
       serverName: "MT5-GATEWAY-01",
       level: "WARN",
       component: "MT5-BRIDGE",
-      message: "Connection blocked: Please Active SSL Sever First. Connect button disabled.",
+      message: "Connection blocked: Upgrade SSL Server Level To A+ First. Connect button disabled.",
       metadata: "ssl_status=INACTIVE action=DISABLED"
     });
     setSystemLogs(sqlDb.getSystemLogs());
@@ -1471,7 +1471,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ lang }) => {
                   }`}
                   title={
                     isMt5ConnectDisabled
-                      ? "Please Active SSL Sever First (زر الربط معطّل)"
+                      ? "Upgrade SSL Server Level To A+ First. (زر الربط معطّل)"
                       : (isAr ? "ربط خوادم MT5" : "Connect MT5 Servers")
                   }
                 >
@@ -1589,7 +1589,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ lang }) => {
                       readOnly
                       value={
                         isMt5ConnectDisabled
-                          ? "Please Active SSL Sever First"
+                          ? "Upgrade SSL Server Level To A+ First."
                           : mt5ConnectState === "CONNECTED"
                           ? (isAr ? "تم الاتصال بنجاح" : "Connected")
                           : mt5ConnectState === "CONNECTING"
@@ -1617,7 +1617,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ lang }) => {
                       }`}
                       title={
                         isMt5ConnectDisabled
-                          ? "Please Active SSL Sever First (زر الربط معطّل)"
+                          ? "Upgrade SSL Server Level To A+ First. (زر الربط معطّل)"
                           : (isAr ? "ربط خوادم MT5" : "Connect MT5 Servers")
                       }
                     >
@@ -1650,7 +1650,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ lang }) => {
                     {isMt5ConnectDisabled ? (
                       <>
                         <span className="w-1.5 h-1.5 rounded-full bg-amber-400 inline-block animate-pulse"></span>
-                        <span className="text-amber-400 font-bold">{isAr ? "معطّل: Please Active SSL Sever First" : "Disabled: Please Active SSL Sever First"}</span>
+                        <span className="text-amber-400 font-bold">{isAr ? "معطّل: Upgrade SSL Server Level To A+ First." : "Disabled: Upgrade SSL Server Level To A+ First."}</span>
                       </>
                     ) : mt5ConnectState === "CONNECTED" ? (
                       <>
@@ -1738,7 +1738,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ lang }) => {
                     </span>
                     <p className="text-[10px] text-slate-400 font-sans">
                       {isMt5ConnectDisabled
-                        ? (isAr ? "Please Active SSL Sever First - تم تعطيل زر الربط لحين تفعيل خادم SSL" : "Please Active SSL Sever First - Connect button disabled")
+                        ? (isAr ? "Upgrade SSL Server Level To A+ First. - تم تعطيل زر الربط لحين تفعيل خادم SSL" : "Upgrade SSL Server Level To A+ First. - Connect button disabled")
                         : mt5ConnectState === "CONNECTING"
                         ? (isAr ? `جاري المزامنة وتبادل مفاتيح التشفير ومسارات A-Book و B-Book (${mt5SecondsLeft} ثانية متبقية)` : `Synchronizing MT5 cluster: ${mt5SecondsLeft}s remaining`)
                         : mt5ConnectState === "CONNECTED"
@@ -1798,7 +1798,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ lang }) => {
                   {isMt5ConnectDisabled ? (
                     <span className="text-amber-300 text-xs sm:text-sm font-bold flex items-center gap-2">
                       <Lock className="w-4 h-4 text-amber-400" />
-                      <span>Please Active SSL Sever First</span>
+                      <span>Upgrade SSL Server Level To A+ First.</span>
                     </span>
                   ) : mt5ConnectState === "CONNECTING" ? (
                     <span className="text-white flex items-center gap-2">
@@ -6157,7 +6157,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ lang }) => {
         </div>
       )}
 
-      {/* MT5 SSL Server Security Alert Modal ("Please Active SSL Sever First") */}
+      {/* MT5 SSL Server Security Alert Modal ("Upgrade SSL Server Level To A+ First.") */}
       {showSslAlertModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-in fade-in duration-200">
           <div
@@ -6197,12 +6197,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ lang }) => {
             {/* Prominent Alert Text Box with exact message requested */}
             <div className="p-4 sm:p-5 rounded-2xl bg-slate-900/90 border border-amber-500/50 shadow-inner my-2">
               <p className="text-base sm:text-lg font-black text-amber-300 font-mono tracking-wide select-all">
-                Please Active SSL Sever First
+                Upgrade SSL Server Level To A+ First.
               </p>
               <p className="text-xs text-slate-400 font-sans mt-2 leading-relaxed">
                 {isAr
-                  ? "يجب تفعيل خادم شهادات SSL وتوثيق الاتصال المشفر أولاً قبل السماح بربط خوادم MT5."
-                  : "SSL Server authentication is strictly required before linking with MT5 servers."}
+                  ? "يجب ترقية مستوى خادم SSL إلى تصنيف A+ وتوثيق الاتصال المشفر أولاً قبل السماح بربط خوادم MT5."
+                  : "SSL Server upgrade to Level A+ is strictly required before linking with MT5 servers."}
               </p>
             </div>
 
